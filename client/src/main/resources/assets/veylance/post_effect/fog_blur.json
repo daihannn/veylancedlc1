@@ -1,0 +1,58 @@
+{
+    "targets": {
+        "half_a": { "width": 960, "height": 540 },
+        "half_b": { "width": 960, "height": 540 },
+        "half_c": { "width": 960, "height": 540 },
+        "full": {}
+    },
+    "passes": [
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "veylance:post/fog_blur_prep",
+            "inputs": [
+                { "sampler_name": "In", "target": "minecraft:main", "bilinear": true },
+                { "sampler_name": "Depth", "target": "minecraft:main", "use_depth_buffer": true }
+            ],
+            "output": "half_a"
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "veylance:post/fog_blur_h",
+            "inputs": [
+                { "sampler_name": "In", "target": "half_a", "bilinear": true }
+            ],
+            "output": "half_b"
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "veylance:post/fog_blur_v",
+            "inputs": [
+                { "sampler_name": "In", "target": "half_b", "bilinear": true }
+            ],
+            "output": "half_c"
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "veylance:post/fog_blur_mix",
+            "inputs": [
+                { "sampler_name": "Orig", "target": "minecraft:main" },
+                { "sampler_name": "Blur", "target": "half_c", "bilinear": true },
+                { "sampler_name": "Depth", "target": "minecraft:main", "use_depth_buffer": true }
+            ],
+            "output": "full"
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                { "sampler_name": "In", "target": "full" }
+            ],
+            "uniforms": {
+                "BlitConfig": [
+                    { "name": "ColorModulate", "type": "vec4", "value": [ 1.0, 1.0, 1.0, 1.0 ] }
+                ]
+            },
+            "output": "minecraft:main"
+        }
+    ]
+}

@@ -1,0 +1,19 @@
+# Runtime/generated files
+runtime/
+client/run/
+client/run-guest/
+client/build/
+client/.gradle/
+client/doublejoin-bridge/build/
+client/local-classpath.txt
+client/local-launch.args
+
+# Logs/crash dumps
+*.log
+hs_err_pid*.log
+replay_pid*.log
+crash-reports/
+
+# Distribution/build artifacts
+dist/
+*.jar.tmp

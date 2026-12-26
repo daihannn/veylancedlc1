@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="120" height="44" viewBox="0 0 120 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Light">
+<path id="Glow" d="M120 0H0V44H120V0Z" fill="url(#paint0_radial_0_14)"/>
+<path id="Strip" d="M51 0H69V1C69 1.26522 68.8946 1.51956 68.7071 1.70709C68.5196 1.89463 68.2652 2 68 2H52C51.7348 2 51.4804 1.89463 51.2929 1.70709C51.1054 1.51956 51 1.26522 51 1V0Z" fill="#FFB8CF"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_14" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(60) scale(60 44)">
+<stop stop-color="#FFB8CF" stop-opacity="0.24"/>
+<stop offset="1" stop-color="#FFB8CF" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

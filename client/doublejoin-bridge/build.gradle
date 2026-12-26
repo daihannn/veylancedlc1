@@ -1,0 +1,19 @@
+plugins { id 'java' }
+repositories { mavenCentral() }
+dependencies { implementation 'net.minestom:minestom:2026.12.07b-26.3' }
+java { toolchain.languageVersion = JavaLanguageVersion.of(25) }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+
+tasks.register('prepareRuntime') {
+ dependsOn jar
+ inputs.files(configurations.runtimeClasspath, tasks.named('jar'))
+ outputs.dir(layout.buildDirectory.dir('runtimeBundle'))
+ doLast {
+  def target = layout.buildDirectory.dir('runtimeBundle').get().asFile
+  target.mkdirs()
+  def artifacts = [tasks.named('jar').get().archiveFile.get().asFile] + configurations.runtimeClasspath.files.toList()
+  copy { from artifacts; into target }
+  new File(target,'index.txt').text = artifacts.collect { it.name + ' ' + java.security.MessageDigest.getInstance('SHA-256').digest(it.bytes).encodeHex().toString() }.join('\n') + '\n'
+ }
+}

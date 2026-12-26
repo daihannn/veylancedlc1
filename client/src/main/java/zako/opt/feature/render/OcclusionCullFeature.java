@@ -1,0 +1,14 @@
+package zako.opt.feature.render;
+
+import zako.opt.feature.Feature;
+import zako.opt.feature.FeatureData;
+import zako.opt.feature.FeatureGroup;
+import zako.opt.feature.Features;
+
+@FeatureData(key = "occlusion_cull", group = FeatureGroup.RENDER, enabled = false, mixins = "gl.SodiumOcclusionCullMixin")
+public class OcclusionCullFeature extends Feature {
+    @Override
+    public String blocked() {
+        return Features.shaders() ? "Iris" : null;
+    }
+}

@@ -1,0 +1,40 @@
+accessWidener v2 official
+
+accessible class net/minecraft/client/renderer/state/gui/GuiRenderState$Node
+accessible field net/minecraft/client/KeyboardHandler minecraft Lnet/minecraft/client/Minecraft;
+accessible field net/minecraft/client/gui/components/AbstractSelectionList minecraft Lnet/minecraft/client/Minecraft;
+accessible field net/minecraft/client/gui/components/CommandSuggestions input Lnet/minecraft/client/gui/components/EditBox;
+accessible field net/minecraft/client/gui/components/EditBox cursorPos I
+accessible field net/minecraft/client/gui/components/EditBox focusedTime J
+accessible field net/minecraft/client/gui/components/EditBox highlightPos I
+accessible field net/minecraft/client/gui/components/EditBox hint Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/components/EditBox isEditable Z
+accessible field net/minecraft/client/gui/components/EditBox preeditOverlay Lnet/minecraft/client/gui/components/IMEPreeditOverlay;
+accessible field net/minecraft/client/gui/components/EditBox suggestion Ljava/lang/String;
+accessible field net/minecraft/client/gui/components/EditBox textColor I
+accessible field net/minecraft/client/gui/components/EditBox textColorUneditable I
+accessible field net/minecraft/client/gui/components/EditBox textX I
+accessible field net/minecraft/client/gui/components/EditBox textY I
+accessible field net/minecraft/client/gui/components/EditBox value Ljava/lang/String;
+accessible field net/minecraft/client/gui/components/tabs/TabNavigationBar layout Lnet/minecraft/client/gui/layouts/FrameLayout;
+accessible field net/minecraft/client/gui/components/tabs/TabNavigationBar tabButtons Lcom/google/common/collect/ImmutableList;
+accessible field net/minecraft/client/gui/screens/ChatScreen displayMode Lnet/minecraft/client/gui/components/ChatComponent$DisplayMode;
+accessible field net/minecraft/client/gui/screens/ChatScreen input Lnet/minecraft/client/gui/components/EditBox;
+accessible field net/minecraft/client/gui/screens/ConnectScreen status Lnet/minecraft/network/chat/Component;
+accessible field net/minecraft/client/gui/screens/LevelLoadingScreen loadTracker Lnet/minecraft/client/multiplayer/LevelLoadTracker;
+accessible field net/minecraft/client/gui/screens/LevelLoadingScreen reason Lnet/minecraft/client/gui/screens/LevelLoadingScreen$Reason;
+accessible field net/minecraft/client/gui/screens/LevelLoadingScreen smoothedProgress F
+accessible field net/minecraft/client/gui/screens/Screen minecraft Lnet/minecraft/client/Minecraft;
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen hoveredSlot Lnet/minecraft/world/inventory/Slot;
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen isQuickCrafting Z
+accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen quickCraftSlots Ljava/util/Set;
+accessible field net/minecraft/client/multiplayer/MultiPlayerGameMode minecraft Lnet/minecraft/client/Minecraft;
+accessible field net/minecraft/client/renderer/state/gui/GuiRenderState strata Ljava/util/List;
+accessible field net/minecraft/client/sounds/MusicManager currentMusic Lnet/minecraft/client/resources/sounds/SoundInstance;
+accessible method net/minecraft/client/gui/components/AbstractWidget handleCursor (Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V
+accessible method net/minecraft/client/gui/components/tabs/TabNavigationBar <init> (IIIILnet/minecraft/client/gui/components/tabs/TabManager;Lcom/google/common/collect/ImmutableList;Lcom/google/common/collect/ImmutableList;)V
+accessible method net/minecraft/client/gui/screens/Screen <init> (Lnet/minecraft/network/chat/Component;)V
+accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen slotClicked (Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V
+accessible method net/minecraft/client/renderer/texture/TextureAtlasSprite <init> (Lnet/minecraft/resources/Identifier;Lnet/minecraft/client/renderer/texture/SpriteContents;IIIII)V
+accessible method net/minecraft/client/resources/sounds/AbstractSoundInstance <init> (Lnet/minecraft/resources/Identifier;Lnet/minecraft/sounds/SoundSource;Lnet/minecraft/util/RandomSource;)V
+

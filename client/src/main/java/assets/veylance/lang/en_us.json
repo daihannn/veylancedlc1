@@ -1,0 +1,8 @@
+{
+  "key.veylance.overlay": "Открыть интерфейс Veylance",
+  "key.veylance.open_gui": "Открыть меню Veylance",
+  "key.category.veylance.controls": "Veylance",
+  "screen.veylance.overlay": "Veylance",
+  "screen.veylance.overlay.hint": "Перетащите элемент",
+  "screen.veylance.panel.hint": "ЛКМ — перетащить"
+}

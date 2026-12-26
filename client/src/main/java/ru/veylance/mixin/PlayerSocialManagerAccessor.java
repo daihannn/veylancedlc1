@@ -1,0 +1,17 @@
+package ru.veylance.mixin;
+
+import com.mojang.authlib.minecraft.UserApiService;
+import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+@Mixin(PlayerSocialManager.class)
+public interface PlayerSocialManagerAccessor {
+    @Accessor("service")
+    UserApiService veylance$getUserApiService();
+
+    @Accessor("service")
+    @Mutable
+    void veylance$setUserApiService(UserApiService userApiService);
+}

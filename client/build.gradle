@@ -1,0 +1,92 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/veylance.accesswidener")
+    runs {
+        client {
+            programArgs '--graphicsBackend', 'opengl'
+            vmArgs "--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow", "-Xmx1024m", "-Dveylance.disableParticles=true", "-XX:HeapBaseMinAddress=40g", "-XX:ActiveProcessorCount=2", "-XX:ReservedCodeCacheSize=128m"
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Local bundled jars extracted from Veylance.exe.jar META-INF/jars
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    compileOnly fileTree(dir: 'libs/vfp_nested', include: ['*.jar'])
+    implementation 'org.lwjgl:lwjgl-tinyfd:3.4.3'
+
+    // Optional compat compileOnly (Sodium & Iris)
+    compileOnly 'maven.modrinth:sodium:mc26.3-0.9.4-fabric'
+    compileOnly 'maven.modrinth:iris:1.12.3+26.3-fabric'
+
+    // Compile-only annotations
+    compileOnly 'org.projectlombok:lombok:1.18.38'
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    compileOnly 'org.jetbrains:annotations:26.0.2'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+tasks.named('processResources') {
+    exclude 'veylance/unhook/pidoras.exe'
+}
+
+tasks.named('sourcesJar') {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'veylance/unhook/pidoras.exe'
+}
+
+tasks.register('printCompileClasspath') {
+    doLast {
+        configurations.compileClasspath.resolve().each { f ->
+            println "CP_JAR=" + f.absolutePath
+        }
+    }
+}
+
+tasks.register('generateFigmaFontAtlases', JavaExec) {
+    dependsOn classes
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.veylance.client.gui.FigmaFontAtlasExport'
+    args file('src/main/resources/assets/veylance/fonts').absolutePath
+}
+
+tasks.named('processResources') {
+ dependsOn ':doublejoin-bridge:prepareRuntime'
+ from(project(':doublejoin-bridge').layout.buildDirectory.dir('runtimeBundle')) { into 'doublejoin-runtime' }
+}
+
+
+
+

@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "veylance:font/moon.png",
+      "ascent": 8,
+      "height": 9,
+      "chars": ["\uE000"]
+    }
+  ]
+}

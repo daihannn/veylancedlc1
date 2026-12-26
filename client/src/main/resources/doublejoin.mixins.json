@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "package": "dev.veylance.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "DoubleJoinerActionAccessor",
+    "DoubleJoinBossHudAccessor",
+    "DoubleJoinTabHudAccessor",
+    "DoubleJoinerWorldMixin",
+    "DoubleJoinerServerMixin",
+    "DoubleJoinerLoginMixin",
+    "DoubleJoinerInputMixin",
+    "ClientInputAccessor",
+    "DoubleJoinerClientMixin",
+    "DoubleJoinerWindowMixin",
+    "DoubleJoinerMovementMixin",
+    "DoubleJoinerMouseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
