@@ -19,6 +19,7 @@ public final class ClickGuiModule extends ClientModule {
     );
     private final SliderSetting sliderSetting4 = (SliderSetting)this.addSetting(new SliderSetting("size", "Размер интерфейса", 70, 130, 5, 100, "%"));
     private final SliderSetting opacitySetting = (SliderSetting)this.addSetting(new SliderSetting("opacity", "Прозрачность окна", 40, 100, 1, 96, "%"));
+    private final SliderSetting blurSetting = (SliderSetting)this.addSetting(new SliderSetting("blur_strength", "Сила размытия", 0, 100, 1, 100, "%"));
     private final SliderSetting roundSetting = (SliderSetting)this.addSetting(new SliderSetting("round", "Скругление", 0, 20, 1, 14, "px"));
     private final ChoiceSetting fontSetting;
     private final BooleanSetting animationsSetting;
@@ -33,6 +34,7 @@ public final class ClickGuiModule extends ClientModule {
         this.presetSetting.setChangeListener(makeRunnable136(this));
         this.sliderSetting4.setChangeListener(makeRunnable137(this));
         this.opacitySetting.setChangeListener(makeRunnable138(this));
+        this.blurSetting.setChangeListener(() -> this.push(() -> ThemeManager.INSTANCE.setBlurStrength(this.blurSetting.getValue())));
         this.roundSetting.setChangeListener(makeRunnable139(this));
         this.fontSetting.setChangeListener(makeRunnable140(this));
         this.animationsSetting.setChangeListener(makeRunnable141(this));
@@ -54,6 +56,7 @@ public final class ClickGuiModule extends ClientModule {
             this.sliderSetting4.setValue(Math.round(ClickGuiSettings.INSTANCE.scale() / 0.84F * 20.0F) * 5);
             this.opacitySetting.setValue(instance.windowOpacity());
             this.roundSetting.setValue(instance.round());
+            this.blurSetting.setValue(instance.blurStrength());
             this.fontSetting.setSelectedIndex(Math.min(entries91.size() - 1, instance.font()));
             this.animationsSetting.setValue(instance.animations());
             this.soundsSetting.setValue(instance.sounds());

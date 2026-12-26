@@ -215,7 +215,7 @@ public final class ThemeManager {
     }
 
     public void setBlurStrength(int strength) {
-        this.blurStrength = Math.max(40, Math.min(100, strength));
+        this.blurStrength = Math.max(0, Math.min(100, strength));
         this.save();
     }
 
@@ -660,7 +660,7 @@ public final class ThemeManager {
 
             this.round = Math.max(0, Math.min(20, Integer.parseInt(properties.getProperty("ui.round", "14"))));
             this.windowOpacity = Math.max(40, Math.min(100, Integer.parseInt(properties.getProperty("ui.windowOpacity", "96"))));
-            this.blurStrength = Math.max(40, Math.min(100, Integer.parseInt(properties.getProperty("ui.blurStrength", "40"))));
+            this.blurStrength = Math.max(0, Math.min(100, Integer.parseInt(properties.getProperty("ui.blurStrength", "40"))));
             this.font = Math.max(0, Math.min(3, Integer.parseInt(properties.getProperty("ui.font", "1"))));
             this.customFont = properties.getProperty("ui.customFont", "");
             this.sounds = Boolean.parseBoolean(properties.getProperty("ui.sounds", "true"));

@@ -405,7 +405,7 @@ public class ClickGuiScreen extends Screen {
             }
 
             UiDrawing.ratio216 = 1.0F;
-            this.anim("win.opacity.user", instance.windowOpacity() / 96.0F, f2, 12.0F);
+            this.anim("win.opacity.user", instance.windowOpacity() / 100.0F, f2, 12.0F);
             if (figmaModules) {
                 this.surface(graphics,106,130,1040,700,16);
 
@@ -880,7 +880,7 @@ public class ClickGuiScreen extends Screen {
         boolean musicMode = this.count240 == 10;
         int i = musicMode ? 2 : instance.mode();
         float f6 = UiDrawing.r(f5);
-        float f7 = musicMode ? 1.0F : (i != 1 && i != 2 ? instance.blurStrength() / 100.0F : 1.0F);
+        float f7 = musicMode ? 1.0F : instance.blurStrength() / 100.0F;
         boolean flag = i == 2 && this.minecraft.level != null && WorldBlurRenderer.ready() && f7 > 0.01F;
         boolean outerPanel = f3 >= 1000 && f4 >= 650;
         if (flag && outerPanel) {
@@ -910,7 +910,7 @@ public class ClickGuiScreen extends Screen {
             case 2 -> flag ? -2060241344 : -432851392;
             default -> -619901164;
         };
-        float f10 = musicMode ? 0.60F : Math.min(1.0F, (Float)this.table26.getOrDefault("win.opacity.user", instance.windowOpacity() / 96.0F));
+        float f10 = musicMode ? 0.60F : Math.min(1.0F, (Float)this.table26.getOrDefault("win.opacity.user", instance.windowOpacity() / 100.0F));
 
         if (!outerPanel) {
             // The world is already blurred behind the window. Reapplying it to each
