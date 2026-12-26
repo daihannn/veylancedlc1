@@ -64,7 +64,7 @@ public final class MainMenuIntro {
                 path.toFile().deleteOnExit();
                 video = MenuBackgroundPlayback.Video.probe(path, 1920, true);
                 video.setAudioEnabled(false);
-                video.setExpandLimitedRange(true);
+                video.setExpandLimitedRange(false);
                 if (Boolean.getBoolean("veylance.verifyIntro")) LoggerFactory.getLogger("VeylanceIntro").info("Decoded first pixel: {}", Integer.toHexString(video.posterImage().getRGB(0, 0)));
                 texture = new DynamicTexture(() -> "Veylance intro", video.poster);
                 Minecraft.getInstance().getTextureManager().register(TEXTURE, texture);
@@ -86,8 +86,7 @@ public final class MainMenuIntro {
         var shape = GuiShapeRenderer.INSTANCE;
         float opacity = shape.opacity();
         float fade = Math.clamp((elapsed - 7.6F) / 0.25F, 0F, 1F);
-        shape.draw41(1 - fade);
-        shape.render190(g, TEXTURE, 0, 0, 1920, 1080, 0, 0, 1, 0, 1, -1, false);
+        IntroVideoRenderer.draw(g, TEXTURE, video.width, video.height, 1 - fade);
         shape.draw41(opacity);
         if (elapsed >= 7.6F) {
             float morph = Math.clamp((elapsed - 7.75F) / 0.9F, 0F, 1F);
