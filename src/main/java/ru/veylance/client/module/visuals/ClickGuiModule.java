@@ -8,6 +8,7 @@ import ru.veylance.client.module.ClientModule;
 import ru.veylance.client.module.ModuleCategory;
 import ru.veylance.client.module.SliderSetting;
 import ru.veylance.client.util.ThemeManager;
+import ru.veylance.client.util.ThemePresets;
 
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -15,7 +16,7 @@ import net.minecraft.client.Minecraft;
 public final class ClickGuiModule extends ClientModule {
     public static final List entries91;
     private final ChoiceSetting presetSetting = (ChoiceSetting)this.addSetting(
-        new ChoiceSetting("preset", "Оформление", List.of("Dark", "Light", "Blur", "AMOLED", "Graphite", "Paper", "Classic"), "Dark")
+        new ChoiceSetting("preset", "Оформление", ThemePresets.NAMES, "Dark")
     );
     private final SliderSetting sliderSetting4 = (SliderSetting)this.addSetting(new SliderSetting("size", "Размер интерфейса", 70, 130, 5, 100, "%"));
     private final SliderSetting opacitySetting = (SliderSetting)this.addSetting(new SliderSetting("opacity", "Прозрачность окна", 40, 100, 1, 96, "%"));
@@ -52,7 +53,7 @@ public final class ClickGuiModule extends ClientModule {
 
         try {
             ThemeManager instance = ThemeManager.INSTANCE;
-            this.presetSetting.setSelectedIndex(instance.preset());
+            this.presetSetting.setSelectedIndex(ThemePresets.index(instance.preset()));
             this.sliderSetting4.setValue(Math.round(ClickGuiSettings.INSTANCE.scale() / 0.84F * 20.0F) * 5);
             this.opacitySetting.setValue(instance.windowOpacity());
             this.roundSetting.setValue(instance.round());
@@ -136,7 +137,7 @@ public final class ClickGuiModule extends ClientModule {
     }
 
     private void lmb_new_1() {
-        ThemeManager.INSTANCE.setPreset(this.presetSetting.getSelectedIndex());
+        ThemeManager.INSTANCE.setPreset(ThemePresets.id(this.presetSetting.getSelectedIndex()));
     }
 
     public static Runnable makeRunnable136(ClickGuiModule clickGuiModule) {

@@ -9,9 +9,15 @@ public final class ClientOnlineServices {
     }
 
     public static void initialize() {
-        ClientChatService.state();
+        ClientChatService.connect();
         VeylanceApiClient.process105();
         }
+
+    public static void tick(net.minecraft.client.Minecraft mc) {
+        IrcPresence.tick(mc);
+        ChatSession.refresh(mc);
+        ClientMcpSnapshot.tick(mc);
+    }
 
     public static List sharedCosmeticIds() {
         return (List)(CosmeticManager.INSTANCE.resolveList9());

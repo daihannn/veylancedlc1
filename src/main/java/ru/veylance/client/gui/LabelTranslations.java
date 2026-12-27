@@ -730,7 +730,7 @@ public final class LabelTranslations {
             case "Item timers" -> "Таймеры предметов";
             case "Target info" -> "Информация о цели";
             case "Media player" -> "Медиаплеер";
-            case "Party" -> "Пати";
+            case "Globals" -> "Globals";
             case "Inventory" -> "Инвентарь";
             case "Helper" -> "Помощник";
             case "Hotbar" -> "Хотбар";

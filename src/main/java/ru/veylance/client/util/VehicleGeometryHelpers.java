@@ -34,7 +34,6 @@ public final class VehicleGeometryHelpers {
     public static final int count386 = -58585;
     public static final int count387 = -15000027;
     private static VehicleMaterialAtlas.Paint currentPaint;
-    private static final String[] licensePlateGlyphRows;
 
     private VehicleGeometryHelpers() {
     }
@@ -2594,93 +2593,6 @@ public final class VehicleGeometryHelpers {
         }
     }
 
-    public static void licensePlate(CosmeticMesh mesh, float y, float z, float halfWidth, float halfHeight, float normalZ) {
-        boxUV(
-            mesh,
-            -halfWidth - 0.3F,
-            y - halfHeight - 0.25F,
-            z - 0.2F,
-            halfWidth + 0.3F,
-            y + halfHeight + 0.25F,
-            z + 0.2F,
-            VehicleMaterialAtlas.METAL_UV,
-            -9734518,
-            -15263200,
-            -15263200
-        );
-        float plateZ = z + normalZ * 0.25F;
-        float glyphZ = z + normalZ * 0.3F;
-        quadUV(
-            mesh,
-            -halfWidth,
-            y - halfHeight,
-            plateZ,
-            halfWidth,
-            y - halfHeight,
-            plateZ,
-            halfWidth,
-            y + halfHeight,
-            plateZ,
-            -halfWidth,
-            y + halfHeight,
-            plateZ,
-            0.0F,
-            0.0F,
-            normalZ,
-            VehicleMaterialAtlas.WHITE_UV,
-            -1644308,
-            -1644308,
-            -1644308,
-            -1644308
-        );
-        int columnCount = licensePlateGlyphRows[0].length();
-        float pixelWidth = 2.0F * halfWidth * 0.82F / columnCount;
-        float pixelHeight = 2.0F * halfHeight * 0.6F / licensePlateGlyphRows.length;
-        float glyphStartX = normalZ * columnCount * pixelWidth * 0.5F;
-        float glyphStartY = y - licensePlateGlyphRows.length * pixelHeight * 0.5F;
-
-        for (int rowIndex = 0; rowIndex < licensePlateGlyphRows.length; rowIndex++) {
-            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-                if (licensePlateGlyphRows[rowIndex].charAt(columnIndex) == '#') {
-                    int runEnd = columnIndex;
-
-                    while (runEnd + 1 < columnCount && licensePlateGlyphRows[rowIndex].charAt(runEnd + 1) == '#') {
-                        runEnd++;
-                    }
-
-                    float x0 = glyphStartX - normalZ * columnIndex * pixelWidth;
-                    float x1 = glyphStartX - normalZ * (runEnd + 1) * pixelWidth;
-                    float y0 = glyphStartY + rowIndex * pixelHeight;
-                    float y1 = y0 + pixelHeight;
-                    quadUV(
-                        mesh,
-                        x0,
-                        y0,
-                        glyphZ,
-                        x1,
-                        y0,
-                        glyphZ,
-                        x1,
-                        y1,
-                        glyphZ,
-                        x0,
-                        y1,
-                        glyphZ,
-                        0.0F,
-                        0.0F,
-                        normalZ,
-                        VehicleMaterialAtlas.WHITE_UV,
-                        -15395045,
-                        -15395045,
-                        -15395045,
-                        -15395045
-                    );
-                    columnIndex = runEnd;
-                }
-            }
-        }
-    }
-
     public static void glowPair(CosmeticMesh mesh, float innerX, float outerX, float topY, float bottomY, float z, float normalZ, int argb) {
         CosmeticMesh.Layer previousLayer = mesh.currentLayer();
         mesh.glow();
@@ -3595,14 +3507,6 @@ public final class VehicleGeometryHelpers {
 
     static {
         paint(VehicleMaterialAtlas.Paint.OBSIDIAN);
-        String[] strings = new String[]{
-            "#..# ### .### #..# ### ### #.#",
-            "##.# .#. #... #..# .#. .#. #.#",
-            "#.## .#. #.## #### .#. .#. .#.",
-            "#..# .#. #..# #..# .#. .#. #.#",
-            "#..# ### .##. #..# .#. ### #.#"
-        };
-        licensePlateGlyphRows = strings;
     }
 
     public record Cabin(float z, float beltW, float beltY, float railW, float railY, float crownY) {

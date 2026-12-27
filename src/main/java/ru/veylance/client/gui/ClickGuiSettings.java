@@ -25,7 +25,7 @@ public final class ClickGuiSettings {
     private boolean musicPause = true;
     private boolean musicHotkeys = true;
     private float scale = 0.84F;
-    private static final int MAX_CATEGORY = 13;
+    private static final int MAX_CATEGORY = 15;
     private static final String SCROLL_KEY_PATTERN = "[A-Za-z0-9_.-]{1,64}";
     private static final int MAX_SCROLL_ENTRIES = 64;
     private static final float MAX_SCROLL = 100000.0F;
@@ -34,7 +34,7 @@ public final class ClickGuiSettings {
     private int searchCategory=0;
     public String moduleSearch() { return moduleSearch; }
     public int searchCategory() { return searchCategory; }
-    public void rememberSearch(String text,int category) { moduleSearch=text==null?"":text.substring(0,Math.min(32,text.length()));searchCategory=Math.clamp(category,0,4); }
+    public void rememberSearch(String text,int category) { moduleSearch=text==null?"":text.substring(0,Math.min(32,text.length()));searchCategory=Math.clamp(category,0,5); }
     private int page;
     private float scroll;
     private boolean elementsOpen;
@@ -114,7 +114,7 @@ public final class ClickGuiSettings {
     }
 
     public void rememberLayout(int category, Set expandedModules, boolean elementsOpen, Set expandedGroups, float scroll, int page) {
-        this.category = Math.max(0, Math.min(14, category));
+        this.category = Math.max(0, Math.min(15, category));
         this.expandedModules = Set.copyOf(expandedModules);
         this.elementsOpen = elementsOpen;
         this.expandedGroups = Set.copyOf(expandedGroups);
@@ -214,7 +214,7 @@ public final class ClickGuiSettings {
             try { savedCategory=Integer.parseInt(properties.getProperty("searchCategory","0")); } catch(NumberFormatException ignored) {}
             rememberSearch(savedSearch,savedCategory);
             try {
-                this.category = Math.max(0, Math.min(14, Integer.parseInt(properties.getProperty("category", "3"))));
+                this.category = Math.max(0, Math.min(15, Integer.parseInt(properties.getProperty("category", "3"))));
             } catch (NumberFormatException failure2) {
                 this.category = 3;
             }

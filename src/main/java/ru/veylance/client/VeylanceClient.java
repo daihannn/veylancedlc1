@@ -535,6 +535,7 @@ public class VeylanceClient implements ClientModInitializer {
         Object obj9 = var8_arg;
         CrystalBurstRenderer.update205((Minecraft)obj9);
         ((ModuleRegistry)obj).tick((Minecraft)obj9);
+        ClientOnlineServices.tick(var8_arg);
         ((Consumer)obj2).accept(obj9);
         if (NavigationController.isActiveImpl(obj3)) {
             NavigationController.execStep795(obj3, obj9);

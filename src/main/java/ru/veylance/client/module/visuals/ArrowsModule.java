@@ -1,5 +1,6 @@
 package ru.veylance.client.module.visuals;
-import ru.veylance.client.gui.ArrowsGuiRenderer;
+import ru.veylance.client.gui.TexturedArrowsGuiRenderer;
+import ru.veylance.client.module.ChoiceSetting;
 import ru.veylance.client.module.BooleanSetting;
 import ru.veylance.client.module.ClientModule;
 import ru.veylance.client.util.FriendsManager;
@@ -47,6 +48,9 @@ public final class ArrowsModule extends ClientModule {
     private final MultiSelectSetting multiSelectSetting1 = (MultiSelectSetting)this.addSetting(
         new MultiSelectSetting("targets", "Targets", List.of(this.booleanSetting18, this.nakedSetting, this.booleanSetting19, this.booleanSetting20, this.booleanSetting21))
     );
+    private final ChoiceSetting designSetting = (ChoiceSetting)this.addSetting(
+        new ChoiceSetting("design", "Тип", List.of("1", "2", "3"), "1")
+    );
     private final SliderSetting sliderSetting11 = (SliderSetting)this.addSetting(new SliderSetting("distance", "Distance", 30, 250, 1, 78, "px"));
     private final SliderSetting sliderSetting12 = (SliderSetting)this.addSetting(new SliderSetting("size", "Size", 24, 160, 1, 88, "px"));
     private final Map table92 = new HashMap();
@@ -76,6 +80,7 @@ public final class ArrowsModule extends ClientModule {
     }
 
     public boolean isValid23(Minecraft mc, Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.player.Player friend && ru.veylance.client.util.FriendsManager.INSTANCE.contains(friend.getGameProfile().name())) return false;
         if (entity == mc.player || entity == mc.getCameraEntity() || !entity.isAlive()) {
             return false;
         } else if (entity instanceof ItemEntity) {
@@ -141,7 +146,8 @@ public final class ArrowsModule extends ClientModule {
                 }
 
                 this.entries116.sort(comparator7);
-                int i2 = this.getColors()[0];
+                int[] colors = this.getColors();
+                int i2 = colors[0];
                 double d4 = Math.toRadians(obj.yRot());
                 double d = l / 1.0E9;
                 float f2 = HudRenderer.scale(graphics.guiWidth(), graphics.guiHeight());
@@ -161,7 +167,7 @@ public final class ArrowsModule extends ClientModule {
                         float f5 = this.sliderSetting11.getValue().intValue() + this.ratio1350 + (1.0F - f4) * 16.0F;
                         int i = Math.round(255.0F * ArrowsModule.Pointer.readValue965(pointer) * (0.5F + 0.5F * f3));
                         double d3 = d / 2.0 - obj4 / (Math.PI * 2);
-                        ArrowsGuiRenderer.draw(
+                        TexturedArrowsGuiRenderer.draw(
                             graphics,
                             (float)Math.sin(obj4) * f5,
                             (float)(-Math.cos(obj4)) * f5,
@@ -173,8 +179,11 @@ public final class ArrowsModule extends ClientModule {
                                         ? RenderColors.mix(i2, 7268264, ArrowsModule.Pointer.readValue967(pointer)) & 16777215
                                         : i2
                                 ),
+                            i << 24 | (ArrowsModule.Pointer.readValue967(pointer) > 0.001F
+                                ? RenderColors.mix(colors[1], 7268264, ArrowsModule.Pointer.readValue967(pointer)) & 16777215
+                                : colors[1]),
                             (float)(d3 - Math.floor(d3)),
-                            0.8F + 0.3F * f3
+                            this.designSetting.getSelectedIndex()
                         );
                     }
                 }

@@ -265,7 +265,7 @@ public class ClickGuiScreen extends Screen {
 
     public ClickGuiScreen(int i) {
         this();
-        this.count240 = Math.max(0, Math.min(14, i));
+        this.count240 = Math.max(0, Math.min(15, i));
         this.inlineTextField7.text="";
     }
 
@@ -275,11 +275,11 @@ public class ClickGuiScreen extends Screen {
         this.ratioArray27 = new float[moduleCategoryArray.length];
         this.count245 = -2;
         this.count246 = -1;
-        this.ratioArray28 = new float[5];
-        this.ratioArray29 = new float[5];
-        this.ratioArray30 = new float[5];
-        this.ratioArray31 = new float[5];
-        this.enabledArray3 = new boolean[5];
+        this.ratioArray28 = new float[moduleCategoryArray.length];
+        this.ratioArray29 = new float[moduleCategoryArray.length];
+        this.ratioArray30 = new float[moduleCategoryArray.length];
+        this.ratioArray31 = new float[moduleCategoryArray.length];
+        this.enabledArray3 = new boolean[moduleCategoryArray.length];
         this.label219 = "";
         this.ratio446 = 1.0F;
         this.ratioArray32 = new float[4];
@@ -288,7 +288,7 @@ public class ClickGuiScreen extends Screen {
         this.count249 = 1;
         this.count250 = -1;
         ClickGuiSettings instance = ClickGuiSettings.INSTANCE;
-        this.count240 = Math.max(0, Math.min(14, instance.category()));
+        this.count240 = Math.max(0, Math.min(15, instance.category()));
 
         for (String str : (Iterable<String>)(Object)(instance.expandedModules())) {
             if (str.startsWith("sel.")) {
@@ -306,7 +306,7 @@ public class ClickGuiScreen extends Screen {
 
         this.inlineTextField7 = new InlineTextField("Поиск модулей", 32, makeRunnable61(this));
         this.inlineTextField7.text=instance.moduleSearch();
-                this.count244=this.count240<5?count240:instance.searchCategory();
+                this.count244=isModulePage(this.count240)?moduleIndex(this.count240):instance.searchCategory();
         this.clickGuiColorPicker1 = new ClickGuiColorPicker(this);
         Map map = instance.scrolls();
 
@@ -378,8 +378,8 @@ public class ClickGuiScreen extends Screen {
             float f3 = Math.min(this.ratio419 / 420.0F, this.ratio418 / 878.0F);
             float f4 = Math.min(this.anim("gui.scale", ClickGuiSettings.INSTANCE.scale(), f2, 9.0F) * 1.10F, f3)
                 * (0.96F + 0.04F * obj2);
-            if (this.count240 < 5) {
-                this.count244 = this.count240;
+            if (isModulePage(this.count240)) {
+                this.count244 = moduleIndex(this.count240);
             }
 
             ModulePreviewSelection.setSelectedModuleId(null);
@@ -647,7 +647,8 @@ public class ClickGuiScreen extends Screen {
         } else if (i != this.count240 || !this.inlineTextField7.text.isBlank()) {
             this.clickGuiColorPicker1.close();
             this.count240 = i;
-            if(i>=0 && i<5) this.ratioArray28[i]=this.ratioArray29[i]=0;
+            if(isModulePage(i)) this.ratioArray28[moduleIndex(i)]=this.ratioArray29[moduleIndex(i)]=0;
+            if(i==15) this.tracked8.add("open.doublejoiner");
             this.inlineTextField7.clear();
             this.inlineTextField7.focused = false;
             this.choiceSetting1 = null;
@@ -956,8 +957,11 @@ public class ClickGuiScreen extends Screen {
         graphics.pose().popMatrix();
     }
 
+    private static boolean isModulePage(int page) { return page >= 0 && page < 5 || page == 15; }
+    private static int moduleIndex(int page) { return page == 15 ? 5 : page; }
+
     private static int computeIndex53(int i) {
-        return i < 5 ? -1 : i;
+        return isModulePage(i) ? -1 : i;
     }
 
     private static int computeIndex54(float f) {
@@ -1007,7 +1011,7 @@ public class ClickGuiScreen extends Screen {
         if (flag) {
             int obj3 = this.count240;
             int i = this.entries34.size();
-            this.count240 = this.count246 < 0 ? this.count244 : this.count246;
+            this.count240 = this.count246 < 0 ? (this.count244 == 5 ? 15 : this.count244) : this.count246;
             graphics.pose().pushMatrix();
             graphics.pose().translate(-f2 * 120.0F, 0.0F);
             UiDrawing.guiShapeRenderer20.draw41(f3 * (1.0F - f2));
@@ -1041,7 +1045,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void render49(GuiGraphicsExtractor graphics, float f, long l, boolean flag) {
-        if (this.count240 >= 5 && this.inlineTextField7.text.isBlank()) {
+        if (!isModulePage(this.count240) && this.inlineTextField7.text.isBlank()) {
             this.cls_02281.dropDown(graphics, this.count240, 194.0F, f, l);
         } else {
             this.render58(graphics, f, flag);
@@ -1082,10 +1086,11 @@ public class ClickGuiScreen extends Screen {
         graphics.pose().popMatrix();
     }
 
-    private static final String[] MAIN_ICONS = {"combat", "move", "visual", "player", "misc"};
+    private static final String[] MAIN_ICONS = {"combat", "move", "visual", "player", "misc", "player"};
     private static final String[] EXTRA_ICONS = {"file", null, "scripts", null, "cosm", null, "irc", null, null};
 
     private String activePageLabel() {
+        if (this.count240 == 15) return "Safe Mode";
         for (int i = 0; i < countArray8.length; i++) if (countArray8[i] == this.count240) return labelArray24[i];
         return "";
     }
@@ -1094,7 +1099,7 @@ public class ClickGuiScreen extends Screen {
     private float sidebarTarget;
 
     private void renderFigmaSidebar(GuiGraphicsExtractor graphics) {
-        boolean extra = this.count240 >= 5 && this.inlineTextField7.text.isBlank();
+        boolean extra = !isModulePage(this.count240) && this.inlineTextField7.text.isBlank();
         float x = 115;
         this.surface(graphics, x, 140, 196, 92, 12);
         FigmaUi.icon(graphics, "logo", x, 140, 196, 92, UiDrawing.computeIndex47());
@@ -1102,10 +1107,10 @@ public class ClickGuiScreen extends Screen {
         UiDrawing.text(graphics, UiDrawing.face16, "Main", x + 20, 261, 12, UiDrawing.mute());
         
         sidebarScroll=UiDrawing.approach(sidebarScroll,sidebarTarget,0.016F,14);
-        int[] pages = {0,1,2,3,4,9,11,7,5,6,10,8,12,13,14};
-        String[] names = {labelArray28[0],labelArray28[1],"Visual",labelArray28[3],labelArray28[4],"Cosmetics","IRC","Scripts","Configs","Themes","Music","Macros","AutoBuy","Bots","HUD"};
-        String[] icons = {"combat","move","visual","player","misc","cosm","irc","scripts","file","palette","music","macro","cart","bots","hud"};
-        String[] fallback={"sword","wind","eye","user","box","shirt","chat","code","folder","palette","music","macro","cart","user","settings"};
+        int[] pages = {0,1,2,3,4,15,9,11,7,5,6,10,8,12,13,14};
+        String[] names = {labelArray28[0],labelArray28[1],"Visual",labelArray28[3],labelArray28[4],"Safe Mode","Cosmetics","IRC","Scripts","Configs","Themes","Music","Macros","AutoBuy","Bots","HUD"};
+        String[] icons = {"combat","move","visual","player","misc","player","cosm","irc","scripts","file","palette","music","macro","cart","bots","hud"};
+        String[] fallback={"sword","wind","eye","user","box","user","shirt","chat","code","folder","palette","music","macro","cart","user","settings"};
         ScreenRectangle oldClip=UiDrawing.guiShapeRenderer20.resolveScreenRectangle2();
         UiDrawing.guiShapeRenderer20.render185(graphics,x+4,274,188,478);
         int regions=this.regionMark();
@@ -1144,7 +1149,7 @@ public class ClickGuiScreen extends Screen {
     }
 
     private void renderFigmaModules(GuiGraphicsExtractor graphics, float f, boolean flag) {
-        int category = this.count240 < 5 ? this.count240 : this.count244;
+        int category = isModulePage(this.count240) ? moduleIndex(this.count240) : this.count244;
         String search = this.inlineTextField7.text.strip().toLowerCase(Locale.ROOT);
         List<ClientModule> modules = this.resolveList3(category, search);
         this.surface(graphics, 318.0F, 140.0F, 319.0F, 48.0F, 12.0F);
@@ -1153,10 +1158,11 @@ public class ClickGuiScreen extends Screen {
         FigmaUi.icon(graphics,"right",397,158,12,12,UiDrawing.mute());
         FigmaUi.icon(graphics,MAIN_ICONS[category],422,157,14,14,UiDrawing.accent());
         UiDrawing.text(graphics,UiDrawing.face16,search.isEmpty() ? labelArray28[category] : "Search",448,164,13,UiDrawing.computeIndex47());
+        boolean safeMode = this.count240 == 15 && search.isEmpty();
         float[] bottoms = {196, 196};
         this.ratioArray28[category]=UiDrawing.approach(this.ratioArray28[category],this.ratioArray29[category],f,14);
         float scroll = this.ratioArray28[category];
-        float[] xs = {318, 731};
+        float[] xs = safeMode ? new float[]{318} : new float[]{318, 731};
         ScreenRectangle oldClip = UiDrawing.guiShapeRenderer20.resolveScreenRectangle2();
         UiDrawing.guiShapeRenderer20.render185(graphics, 318, 196, 818, 626);
         ScreenRectangle cardClip = UiDrawing.guiShapeRenderer20.resolveScreenRectangle2();
@@ -1178,6 +1184,46 @@ public class ClickGuiScreen extends Screen {
         this.ratioArray30[category] = Math.max(0.0F, Math.max(bottoms[0],bottoms[1]) - 822.0F);
         this.ratioArray29[category] = Math.clamp(this.ratioArray29[category], 0.0F, this.ratioArray30[category]);
         this.ratioArray31[category] = 330.0F;
+        if (safeMode) this.renderSafeModeStatus(graphics);
+    }
+
+    private void renderSafeModeStatus(GuiGraphicsExtractor graphics) {
+        String address = dev.veylance.misc.DoubleJoiner.DoubleJoiner.vdsAddress();
+        String nickname = dev.veylance.misc.DoubleJoiner.DoubleJoiner.vdsGuestName();
+        this.surface(graphics, 731, 196, 405, 444, 12);
+        UiDrawing.text(graphics, FontRenderer.Face.SF_BOLD, "Два устройства", 751, 224, 14, UiDrawing.computeIndex47());
+        UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR, "Один игровой канал основного ПК", 751, 247, 12, UiDrawing.mute());
+        int stateColor = address.isEmpty() ? UiDrawing.mute() : 0xFF59D59A;
+        UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR,
+            UiDrawing.resolveLabel5(FontRenderer.Face.SF_REGULAR, dev.veylance.misc.DoubleJoiner.DoubleJoiner.vdsStatus(), 12, 365),
+            751, 281, 12, stateColor);
+        UiDrawing.guiShapeRenderer20.render191(graphics, 751, 300, 365, 40, 8, UiDrawing.accent(0.08F));
+        UiDrawing.text(graphics, FontRenderer.Face.SF_BOLD, address.isEmpty() ? "Вход закрыт" : address,
+            765, 325, 12, UiDrawing.computeIndex47());
+        this.clickable(751, 300, 365, 40, dev.veylance.misc.DoubleJoiner.DoubleJoiner::copyVdsAddress, null);
+        UiDrawing.guiShapeRenderer20.render191(graphics, 751, 346, 365, 28, 7, UiDrawing.accent(0.12F));
+        UiDrawing.text(graphics, FontRenderer.Face.SF_BOLD, "Открыть через VDS", 765, 364, 11.5F, UiDrawing.computeIndex47());
+        this.clickable(751, 346, 365, 28, dev.veylance.misc.DoubleJoiner.DoubleJoiner::startVds, null);
+        UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR, "Ник чистого клиента", 751, 391, 12, UiDrawing.mute());
+        UiDrawing.text(graphics, FontRenderer.Face.SF_BOLD, nickname.isEmpty() ? "Появится после подключения VDS" : nickname,
+            751, 414, 12, UiDrawing.computeIndex47());
+        this.clickable(751, 398, 365, 28, dev.veylance.misc.DoubleJoiner.DoubleJoiner::copyVdsGuestName, null);
+        String[] steps = {"1. На втором ПК задай указанный ник.",
+            "2. Вставь адрес в «Прямое подключение».", "3. Передай управление. F10 — вернуть."};
+        for (int i = 0; i < steps.length; i++)
+            UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR, steps[i], 751, 441 + i * 17, 11, UiDrawing.mute());
+        UiDrawing.guiShapeRenderer20.render191(graphics, 751, 494, 365, 34, 8, UiDrawing.accent(0.12F));
+        UiDrawing.text(graphics, FontRenderer.Face.SF_BOLD, "Исправить лог: play.funtime.su", 573, 515, 11.5F, UiDrawing.computeIndex47());
+        this.clickable(751, 494, 365, 34, dev.veylance.misc.DoubleJoiner.SecondPcLogCleaner::rewriteServerLog, null);
+        UiDrawing.guiShapeRenderer20.render191(graphics, 751, 534, 365, 34, 8, UiDrawing.accent(0.08F));
+        UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR, "Скопировать PowerShell FixLog", 573, 555, 11.5F, UiDrawing.computeIndex47());
+        this.clickable(751, 534, 365, 34, dev.veylance.misc.DoubleJoiner.SecondPcLogCleaner::copyPowerShellFixCommand, null);
+        String diagnostic = dev.veylance.misc.DoubleJoiner.DoubleJoiner.diagnostic();
+        java.util.List<String> diagnosticLines = resolveList5(FontRenderer.Face.SF_REGULAR, diagnostic, 10.5F, 365);
+        for (int i = 0; i < Math.min(3, diagnosticLines.size()); i++) {
+            UiDrawing.text(graphics, FontRenderer.Face.SF_REGULAR, diagnosticLines.get(i), 751, 586 + i * 14, 10.5F, UiDrawing.computeIndex47());
+        }
+        this.clickable(751, 573, 365, 52, dev.veylance.misc.DoubleJoiner.DoubleJoiner::copyDiagnostic, null);
     }
 
     private void renderLegacyModules(GuiGraphicsExtractor graphics, float f, boolean flag) {
@@ -1311,7 +1357,7 @@ public class ClickGuiScreen extends Screen {
 
     private boolean check30(float f) {
         for (int i = 0; i < this.ratioArray31.length; i++) {
-            if (i == (this.count240 < 5 ? this.count240 : this.count244)
+            if (i == (isModulePage(this.count240) ? moduleIndex(this.count240) : this.count244)
                 && UiDrawing.check20(this.ratio376, this.ratio377, 318, 196, 818, 626)) {
                 this.ratioArray29[i] = Math.clamp(this.ratioArray29[i] - f * 48.0F, 0.0F, this.ratioArray30[i]);
                 return true;
@@ -2010,7 +2056,7 @@ public class ClickGuiScreen extends Screen {
         }
 
         int obj = countArray11[i];
-        return obj < 0 ? this.count240 < 5 : this.count240 == obj;
+        return obj < 0 ? isModulePage(this.count240) : this.count240 == obj;
     }
 
     private float measure12() {
@@ -2363,7 +2409,7 @@ public class ClickGuiScreen extends Screen {
     public boolean mouseScrolled(double d, double d2, double d3, double d4) {
         this.process45(d, d2);
         if (UiDrawing.check20(this.ratio376,this.ratio377,115,274,196,478) && d4!=0) {
-            sidebarTarget=Math.clamp(sidebarTarget-(float)d4*40,0,153);
+            sidebarTarget=Math.clamp(sidebarTarget-(float)d4*40,0,193);
             return true;
         }
         if (this.confirm1 == null && d4 != 0.0 && Double.isFinite(d4)) {
@@ -2376,7 +2422,7 @@ public class ClickGuiScreen extends Screen {
                 this.choiceSetting1 = null;
             }
 
-            if (this.count240 >= 5 && this.inlineTextField7.text.isBlank()) {
+            if (!isModulePage(this.count240) && this.inlineTextField7.text.isBlank()) {
                 if (this.count240 == 7 && this.cls_02281.scrollCode(this.ratio376, this.ratio377, d4)) {
                     return true;
                 }
@@ -2394,9 +2440,9 @@ public class ClickGuiScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent keyEvent) {
-        if (this.count240 < 5 && !this.inlineTextField7.focused && !this.check32() && this.confirm1 == null) {
+        if (isModulePage(this.count240) && !this.inlineTextField7.focused && !this.check32() && this.confirm1 == null) {
             int key=keyEvent.key();
-            int category=this.count240;
+            int category=moduleIndex(this.count240);
             if(key==74 || key==77 || key==75 || key==78) {
                 if(key==74)this.ratioArray29[category]=0;
                 if(key==77)this.ratioArray29[category]=this.ratioArray30[category];
@@ -3063,7 +3109,7 @@ public class ClickGuiScreen extends Screen {
         ratio369 = f3;
         float f4 = (ratio368 - 28.0F - 10.0F) / 2.0F;
         ratio372 = f4;
-        ModuleCategory[] moduleCategoryArr = new ModuleCategory[5];
+        ModuleCategory[] moduleCategoryArr = new ModuleCategory[6];
         ModuleCategory combat = ModuleCategory.COMBAT;
         moduleCategoryArr[0] = combat;
         ModuleCategory movement = ModuleCategory.MOVEMENT;
@@ -3074,8 +3120,9 @@ public class ClickGuiScreen extends Screen {
         moduleCategoryArr[3] = player;
         ModuleCategory misc = ModuleCategory.MISC;
         moduleCategoryArr[4] = misc;
+        moduleCategoryArr[5] = ModuleCategory.SAFE_MODE;
                 moduleCategoryArray = moduleCategoryArr;
-        String[] strings = new String[]{"Combat", "Movement", "Render", "Player", "Misc"};
+        String[] strings = new String[]{"Combat", "Movement", "Render", "Player", "Misc", "Safe Mode"};
         labelArray22 = strings;
         String[] strings2 = new String[]{"sword", "wind", "eye", "user", "box", "cosm"};
         labelArray23 = strings2;
@@ -3106,7 +3153,7 @@ public class ClickGuiScreen extends Screen {
         countArray9 = ints2;
         int[] ints3 = new int[]{0, 1, 2, 3, 4};
         countArray10 = ints3;
-        String[] strings7 = new String[]{"Combat", "Movement", "Visuals", "Player", "Misc"};
+        String[] strings7 = new String[]{"Combat", "Movement", "Visuals", "Player", "Misc", "Safe Mode"};
         labelArray28 = strings7;
         Identifier id = Identifier.fromNamespaceAndPath("veylance", "textures/gui/clickgui/card.png");
         resourceId5 = id;

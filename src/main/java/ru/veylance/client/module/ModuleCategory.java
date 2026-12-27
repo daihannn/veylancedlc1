@@ -8,7 +8,8 @@ public enum ModuleCategory {
     MISC(4),
     EVENTS(7),
     BOTS(8),
-    FRIENDS(9);
+    FRIENDS(9),
+    SAFE_MODE(10);
 
     private final int index;
 
@@ -21,6 +22,6 @@ public enum ModuleCategory {
     }
 
     private static ModuleCategory[] $values() {
-        return new ModuleCategory[]{COMBAT, MOVEMENT, PLAYER, VISUALS, MISC, EVENTS, BOTS, FRIENDS};
+        return new ModuleCategory[]{COMBAT, MOVEMENT, PLAYER, VISUALS, MISC, EVENTS, BOTS, FRIENDS, SAFE_MODE};
     }
 }

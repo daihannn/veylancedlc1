@@ -67,6 +67,17 @@ tasks.named('sourcesJar') {
     exclude 'veylance/unhook/pidoras.exe'
 }
 
+// Fabric reads these entries from fabric.mod.json, so the declared runtime jars
+// must be physically nested in the distributable mod jar as well.
+tasks.named('jar') {
+    if (project.hasProperty('distributionName')) {
+        archiveFileName = project.property('distributionName')
+    }
+    from(fileTree(dir: 'libs', include: ['*.jar'])) {
+        into 'META-INF/jars'
+    }
+}
+
 tasks.register('printCompileClasspath') {
     doLast {
         configurations.compileClasspath.resolve().each { f ->

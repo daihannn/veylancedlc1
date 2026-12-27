@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  @Inject(method="tick",at=@At("TAIL")) private void doublejoin$tick(CallbackInfo ci){dev.veylance.misc.DoubleJoiner.DoubleJoiner.tick((Minecraft)(Object)this);}
  @Inject(method="handleKeybinds",at=@At("HEAD"),cancellable=true)
  private void doublejoin$lockKeybinds(CallbackInfo ci){
-  if(dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive()) ci.cancel();
+  if(dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive() && ((Minecraft)(Object)this).gui.screen()==null) ci.cancel();
  }
  @Inject(method="stop",at=@At("HEAD"),cancellable=true)
  private void doublejoin$handoffBeforeStop(CallbackInfo ci){

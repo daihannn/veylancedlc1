@@ -6,7 +6,7 @@ import ru.veylance.client.util.FriendsManager;
 import ru.veylance.client.module.ModuleCategory;
 import ru.veylance.client.util.ModulePreviewAnimator;
 import ru.veylance.client.module.ModuleRegistry;
-import ru.veylance.client.api.VeylanceApiClient;
+import ru.veylance.client.module.misc.GlobalsModule;
 import ru.veylance.client.module.SliderSetting;
 
 import java.util.List;
@@ -48,6 +48,7 @@ public final class ShaderESPModule extends ClientModule {
     }
 
     public boolean isValid31(Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.player.Player friend && ru.veylance.client.util.FriendsManager.INSTANCE.contains(friend.getGameProfile().name())) return false;
         Minecraft minecraft = Minecraft.getInstance();
         if (entity == null || !entity.isAlive()) {
             return false;
@@ -76,14 +77,7 @@ public final class ShaderESPModule extends ClientModule {
                 return true;
             }
 
-            VeylanceApiClient.Party obj2 = VeylanceApiClient.party();
-            if (obj2 != null && obj != null) {
-                for (VeylanceApiClient.Member member : obj2.members()) {
-                    if (obj.equalsIgnoreCase(member.name())) {
-                        return true;
-                    }
-                }
-            }
+            if (GlobalsModule.isPeer(obj)) return true;
 
             return minecraft.player != null && player2.getTeam() != null && player2.isAlliedTo(minecraft.player);
         }

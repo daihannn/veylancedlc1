@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "veylance-lua": {
+      "type": "local",
+      "command": [
+        "python",
+        "D:/Codex/Repositories/veylancedlc1/tools/mcp/server.py"
+      ],
+      "enabled": true
+    }
+  }
+}

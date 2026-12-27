@@ -9,6 +9,7 @@ import ru.veylance.client.module.misc.UnhookModule;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.CopyOption;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.OpenOption;
@@ -24,6 +25,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.UUID;
+import java.security.MessageDigest;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -33,6 +35,8 @@ import org.slf4j.LoggerFactory;
 import ru.veylance.client.util.Exceptions;
 
 public final class ConfigProfileStore {
+    private static final String PROFILE_EXTENSION = ".vey";
+    private static final String LEGACY_PROFILE_EXTENSION = ".properties";
     private static final Object LOGGER;
     public static final ConfigProfileStore INSTANCE;
     private final Path profileDirectory;
@@ -41,6 +45,31 @@ public final class ConfigProfileStore {
     private ConfigProfileStore() {
         String[] obj = new String[0];
         this.profileDirectory = ClientPaths.resolvePath("veylance-hud-presets", obj);
+        migrateLegacyProfiles();
+    }
+
+    private void migrateLegacyProfiles() {
+        try {
+            if (!Files.isDirectory(profileDirectory)) return;
+            try (Stream<Path> files = Files.list(profileDirectory)) {
+                files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString().endsWith(LEGACY_PROFILE_EXTENSION))
+                    .forEach(path -> {
+                        String fileName = path.getFileName().toString();
+                        String base = fileName.substring(0, fileName.length() - LEGACY_PROFILE_EXTENSION.length());
+                        String safe = sanitizeProfileNameImpl(base).toString();
+                        if (safe.isEmpty()) return;
+                        Path target = profileDirectory.resolve(safe + PROFILE_EXTENSION);
+                        try {
+                            if (!Files.exists(target)) Files.copy(path, target, StandardCopyOption.COPY_ATTRIBUTES);
+                        } catch (IOException failure) {
+                            ((Logger)LOGGER).warn("Unable to migrate legacy profile {}", path, failure);
+                        }
+                    });
+            }
+        } catch (IOException failure) {
+            ((Logger)LOGGER).warn("Unable to scan legacy profiles", failure);
+        }
     }
 
     public long getChangeCounter() {
@@ -74,6 +103,30 @@ public final class ConfigProfileStore {
 
     public String active() {
         return (String)activeImpl(this);
+    }
+
+    /** Stable local exchange code derived from the profile contents. It never leaves the machine. */
+    public String localCode(String name) {
+        String safe = sanitizeProfileName(name);
+        if (safe.isEmpty()) return "";
+        try {
+            byte[] data = Files.readAllBytes(profileDirectory.resolve(safe + PROFILE_EXTENSION));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(data);
+            StringBuilder code = new StringBuilder("VEY-");
+            for (int i = 0; i < 2; i++) code.append(String.format(Locale.ROOT, "%02X", digest[i] & 0xFF));
+            return code.toString();
+        } catch (IOException | java.security.NoSuchAlgorithmException failure) {
+            return "";
+        }
+    }
+
+    public String profileForLocalCode(String code) {
+        if (code == null || !code.matches("VEY-[A-F0-9]{4}")) return "";
+        for (Object value : names()) {
+            String name = String.valueOf(value);
+            if (code.equalsIgnoreCase(localCode(name))) return name;
+        }
+        return "";
     }
 
     public void rememberActiveProfile(String var1_arg) {
@@ -118,7 +171,7 @@ public final class ConfigProfileStore {
                 l = 0L;
             } else {
                 Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-                String str = (obj3 + ".properties");
+                String str = (obj3 + PROFILE_EXTENSION);
                 l = Files.size(obj4.resolve(str));
             }
 
@@ -144,7 +197,7 @@ public final class ConfigProfileStore {
 
         try {
             Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-            String str = (obj3 + ".properties");
+            String str = (obj3 + PROFILE_EXTENSION);
             Path path = obj4.resolve(str);
             Class<BasicFileAttributes> clazz = BasicFileAttributes.class;
             LinkOption[] linkOptionArr = new LinkOption[0];
@@ -171,7 +224,7 @@ public final class ConfigProfileStore {
 
         try {
             Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-            String str = (obj3 + ".properties");
+            String str = (obj3 + PROFILE_EXTENSION);
             Properties properties = AtomicProperties.load(obj4.resolve(str));
             int i = 0;
 
@@ -208,7 +261,7 @@ public final class ConfigProfileStore {
 
         try {
             Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-            String str = (obj3 + ".properties");
+            String str = (obj3 + PROFILE_EXTENSION);
             Properties properties = AtomicProperties.load(obj4.resolve(str));
             int i = 0;
 
@@ -268,7 +321,7 @@ public final class ConfigProfileStore {
             ZoneId zoneId = ZoneId.systemDefault();
             DateTimeFormatter dateTimeFormatter = obj4.withZone(zoneId);
             Path path = ((ConfigProfileStore)obj2).profileDirectory;
-            String str = (obj3 + ".properties");
+            String str = (obj3 + PROFILE_EXTENSION);
             Path path2 = path.resolve(str);
             LinkOption[] linkOptionArr = new LinkOption[0];
             Instant instant = Files.getLastModifiedTime(path2, linkOptionArr).toInstant();
@@ -320,13 +373,13 @@ public final class ConfigProfileStore {
 
     private static String lmb_names_3(String var0_arg) {
         Object obj = var0_arg;
-        int i = ((String)obj).length() - 11;
+        int i = ((String)obj).length() - PROFILE_EXTENSION.length();
         return (String)(((String)obj).substring(0, i));
         }
 
     private static boolean lmb_names_2(String var0_arg) {
         Object obj = var0_arg;
-        return ((String)obj).endsWith(".properties");
+        return ((String)obj).endsWith(PROFILE_EXTENSION);
         }
 
     private static String lmb_names_1(Path var0_arg) {
@@ -422,7 +475,7 @@ public final class ConfigProfileStore {
         }
 
         Path obj4 = ((ConfigProfileStore)instance).profileDirectory;
-        String str = (obj3 + ".properties");
+        String str = (obj3 + PROFILE_EXTENSION);
         Path path = obj4.resolve(str);
         LinkOption[] linkOptionArr = new LinkOption[1];
         LinkOption nofollowLinks = LinkOption.NOFOLLOW_LINKS;
@@ -438,7 +491,7 @@ public final class ConfigProfileStore {
             long l = System.currentTimeMillis();
             String str2 = String.valueOf(UUID.randomUUID());
             String str3 = ("-" + l + "-" + str2);
-            String str4 = ("" + obj3 + str3 + ".properties");
+            String str4 = ("" + obj3 + str3 + PROFILE_EXTENSION);
             Path path2 = obj5.resolve(str4);
             CopyOption[] copyOptionArr = new CopyOption[0];
             Files.move(path, path2, copyOptionArr);
@@ -489,7 +542,7 @@ public final class ConfigProfileStore {
         }
 
         Path obj4 = ((ConfigProfileStore)instance).profileDirectory;
-        String str = (obj3 + ".properties");
+        String str = (obj3 + PROFILE_EXTENSION);
         Path path = obj4.resolve(str);
         LinkOption[] linkOptionArr = new LinkOption[1];
         LinkOption nofollowLinks = LinkOption.NOFOLLOW_LINKS;
@@ -607,7 +660,7 @@ public final class ConfigProfileStore {
 
         try {
             Path obj5 = ((ConfigProfileStore)obj2).profileDirectory;
-            String str = (obj3 + ".properties");
+            String str = (obj3 + PROFILE_EXTENSION);
             AtomicProperties.store(obj5.resolve(str), obj4, "Veylance complete profile");
             long l = ((ConfigProfileStore)obj2).changeCounter + 1L;
             ((ConfigProfileStore)obj2).changeCounter = l;
@@ -638,7 +691,7 @@ public final class ConfigProfileStore {
                 str = "";
             } else {
                 Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-                String str2 = (obj3 + ".properties");
+                String str2 = (obj3 + PROFILE_EXTENSION);
                 str = Files.readString(obj4.resolve(str2));
             }
 
@@ -692,7 +745,7 @@ public final class ConfigProfileStore {
 
             try {
                 Path obj7 = ((ConfigProfileStore)obj3).profileDirectory;
-                String str = (obj6 + ".properties");
+                String str = (obj6 + PROFILE_EXTENSION);
                 AtomicProperties.store(obj7.resolve(str), properties, "Veylance complete profile");
                 long l = ((ConfigProfileStore)obj3).changeCounter + 1L;
                 ((ConfigProfileStore)obj3).changeCounter = l;
@@ -722,7 +775,7 @@ public final class ConfigProfileStore {
                 l = 0L;
             } else {
                 Path obj4 = ((ConfigProfileStore)obj2).profileDirectory;
-                String str = (obj3 + ".properties");
+                String str = (obj3 + PROFILE_EXTENSION);
                 Path path = obj4.resolve(str);
                 LinkOption[] linkOptionArr = new LinkOption[0];
                 l = Files.getLastModifiedTime(path, linkOptionArr).toMillis();

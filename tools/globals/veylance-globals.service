@@ -1,0 +1,14 @@
+[Unit]
+Description=Veylance Globals
+After=network.target
+[Service]
+DynamicUser=yes
+LoadCredential=key.pem:/opt/veylance-chat/key.pem
+ExecStart=/usr/bin/python3 -I /opt/veylance-globals/server.py
+Restart=on-failure
+PrivateTmp=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+MemoryMax=128M
+[Install]
+WantedBy=multi-user.target

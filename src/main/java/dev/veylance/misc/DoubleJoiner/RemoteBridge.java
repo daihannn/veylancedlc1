@@ -14,6 +14,7 @@ import java.util.zip.*;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.ClientInput;
 import ru.veylance.mixin.MultiPlayerGameModeAccessor1;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -74,14 +75,14 @@ public final class RemoteBridge {
     private RemoteBridge(Minecraft c, int port, String nickname, boolean anyName) throws Exception {
         this.port=port;
         invitation=anyName?"--any-name":nickname.isBlank() ? "DJ_" + UUID.randomUUID().toString().replace("-", "").substring(0,12) : nickname;
-        if (!anyName && (!GuestAccess.validName(invitation) || invitation.equalsIgnoreCase(c.getUser().getName())))
-            throw new IllegalArgumentException("Неверный ник второго окна");
+        if (!anyName && !GuestAccess.validName(invitation))
+            throw new IllegalArgumentException("Неверный ник второго компьютера");
         world=c.level; connection=c.getConnection();
         List<Path> libraries=extract(c);
         String classpath=String.join(File.pathSeparator,libraries.stream().map(Path::toString).toList());
         process=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java.exe").toString(),
                 "-Xmx256m", "-XX:HeapBaseMinAddress=40g", "-XX:ReservedCodeCacheSize=64m", "-XX:ActiveProcessorCount=2", "-Dminestom.chunk-view-distance=8", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
-                "dev.veylance.bridge.BridgeServer", Integer.toString(port), invitation, c.getUser().getName())
+                "dev.veylance.bridge.BridgeServer", Integer.toString(port), invitation, c.player.getGameProfile().name())
                 .directory(c.gameDirectory).start();
         lastMessage=System.nanoTime();
         Thread.ofVirtual().name("DoubleJoiner bridge writer").start(this::writeLoop);
@@ -103,11 +104,16 @@ public final class RemoteBridge {
         if (handingOff || hiddenRelay) return true;
         if (!hasConnectedGuest()) return false;
         handingOff=true; allowExit=false; hiddenRelay=true;
-        try { ru.veylance.client.util.WindowHider.hideOwnWindows(); } catch (Throwable ignored) {}
-        try { ru.veylance.client.module.misc.UnhookModule.triggerHiddenRelay(); } catch (Throwable ignored) {}
         return true;
     }
     public static String guestName(){var b=current;return b==null?"":b.guestName;}
+    public static void forwardMessage(Component message, boolean overlay) {
+        var bridge=current;
+        if(bridge==null || !bridge.connected || message==null)return;
+        String text=message.getString();if(text.length()>2048)text=text.substring(0,2048);
+        var payload=bridge.command("message");payload.addProperty("text",text);payload.addProperty("overlay",overlay);
+        bridge.send(payload);
+    }
     public static boolean ready() {var b=current;return b!=null&&b.ready&&!b.closed&&b.process.isAlive();}
     public static String invitation() { return current==null ? "" : current.invitation; }
     public static int port() { return current==null ? DoubleJoiner.DEFAULT_PORT : current.port; }
@@ -116,7 +122,7 @@ public final class RemoteBridge {
         var b=current;
         return b==null ? "мост остановлен" : !b.ready ? "мост запускается" : b.waitingSince!=0
                 ? "вход открыт, ожидает переподключения основного окна" : !b.connected
-                ? "ожидает второго окна, ник " + (b.invitation.equals("--any-name")?"любой":b.invitation) : b.controlLive() ? "управляет второе окно" : "второе окно наблюдает";
+                ? "ожидает второго компьютера, ник " + (b.invitation.equals("--any-name")?"любой":b.invitation) : b.controlLive() ? "управляет второй компьютер" : "второй компьютер наблюдает";
     }
     public static void start(Minecraft c,int port,String nickname,boolean anyName) {
         if (current!=null) return;
@@ -124,7 +130,7 @@ public final class RemoteBridge {
         try {
             current=new RemoteBridge(c,port,nickname.trim(),anyName);
             current.send(current.command("reset"));
-            message("Локальный мост запускается; ник второго окна: "+(anyName?"любой (включая ник основного клиента)":current.invitation));
+            message("Локальный мост запускается; ник второго компьютера: "+(anyName?"любой (включая ник основного клиента)":current.invitation));
         } catch (Exception e) {
             System.getLogger("DoubleJoiner").log(System.Logger.Level.ERROR,"Bridge startup failed",e);
             message("Не удалось запустить мост: "+e.getMessage());
@@ -194,7 +200,7 @@ public final class RemoteBridge {
                                 failure="Несовместимые таблицы блоков Minecraft и локального сервера"; return;
                             }
                         }
-                        ready=true; message("Мост готов; ник второго окна: "+(invitation.equals("--any-name")?"любой (включая ник основного клиента)":invitation));
+                        ready=true; message("Мост готов; ник второго компьютера: "+(invitation.equals("--any-name")?"любой (включая ник основного клиента)":invitation));
                     });
                 } else if (type.equals("guest")) {
                     connected=m.get("connected").getAsBoolean();
@@ -216,7 +222,7 @@ public final class RemoteBridge {
                     if (e!=epoch || token!=lease || !controlLive() || seq<=lastSequence || !Float.isFinite(yaw) || !Float.isFinite(pitch)) continue;
                     lastSequence=seq;
                     var actions=new ArrayList<String>();
-                    for (var a:m.getAsJsonArray("actions")) if (actions.size()<16) actions.add(a.getAsString());
+                    for (var a:m.getAsJsonArray("actions")) if (actions.size()<16 && a.getAsString().length()<=2048) actions.add(a.getAsString());
                     var frame=new Frame(e,token,seq,m.get("keys").getAsInt()&127,yaw,Math.clamp(pitch,-90,90),
                             m.get("attack").getAsBoolean(),m.get("use").getAsBoolean(),m.get("slot").getAsInt(),List.copyOf(actions));
                     input=frame; if (!actions.isEmpty() && pulses.size()<32) pulses.add(frame);
@@ -226,10 +232,10 @@ public final class RemoteBridge {
         finally { if (!closed) failure="Локальный сервер завершён"; }
     }
     public static void arm() {
-        var b=current; if (b==null || !b.connected) { message("Сначала дождись подключения второго окна."); return; }
+        var b=current; if (b==null || !b.connected) { message("Сначала дождись подключения второго компьютера."); return; }
         if (!DoubleJoiner.backgroundControl()) DoubleJoiner.toggleBackground();
         b.armedUntil=System.nanoTime()+10_000_000_000L;
-        message("Передача подготовлена. Управление второму окну на 2 минуты; возврат F10.");
+        message("Передача подготовлена. Управление второму ПК; возврат F10.");
         Minecraft.getInstance().gui.setScreen(null);
     }
     public static void revokeControl() { var b=current; if (b!=null) { b.revoke(); message("Управление возвращено основному окну."); } }
@@ -267,14 +273,20 @@ public final class RemoteBridge {
             b.waitingSince=0;b.resetWorld(c.level,c.getConnection());
         }
         boolean menu=c.gui.screen()!=null && c.gui.screen()!=b.delegatedInventory;
-        if ((!background && !c.isWindowActive()) || c.gui.overlay()!=null || now-b.lastMessage>3_000_000_000L) {
+        if (menu && !(c.gui.screen() instanceof AbstractContainerScreen<?>)) {
+            if(b.grantUntil!=0) {
+                b.revoke();
+                message("Основной ПК открыл меню. Управление возвращено; передай его заново после закрытия меню.");
+            }
+        } else if ((!background && !c.isWindowActive()) || c.gui.overlay()!=null || now-b.lastMessage>3_000_000_000L) {
             if (b.grantUntil!=0) b.revoke();
         } else if (b.armedUntil!=0) {
             if (now<b.armedUntil && b.connected) {
-                b.grantUntil=now+120_000_000_000L; b.lease++; b.input=null; b.lastSequence=-1;
+                b.grantUntil=DoubleJoiner.controlSeconds()==0 ? Long.MAX_VALUE : now+120_000_000_000L;
+                b.lease++; b.input=null; b.lastSequence=-1;
                 b.wasAttacking=b.wasUsing=false;
                 var m=b.command("grant"); m.addProperty("lease",b.lease); m.addProperty("inventory",inventory);
-                if (b.send(m)) { try { KeyMapping.releaseAll(); } catch (RuntimeException ignored) {} message("Управляет второе окно. Возврат: F10 в основном окне."); }
+                if (b.send(m)) { try { KeyMapping.releaseAll(); } catch (RuntimeException ignored) {} message("Управляет второй компьютер. Возврат: F10 в основном окне."); }
                 else { b.revoke(); message("Передача не отправлена: очередь занята. Повтори команду."); }
             }
             b.armedUntil=0;
@@ -308,7 +320,7 @@ public final class RemoteBridge {
     }
     private void applyActions(Minecraft c) {
         if (!controlLive()) { releaseActions(c); return; }
-        if (c.gui.screen()!=null && c.gui.screen()!=delegatedInventory) { releaseActions(c); return; }
+        if (c.gui.screen()!=null && !(allowInventory && c.gui.screen() instanceof AbstractContainerScreen<?>)) { releaseActions(c); return; }
         var frame=input; if (frame==null || frame.epoch()!=epoch || frame.lease()!=lease) return;
         if (c.gui.screen()==null) {
             c.player.setYRot(frame.yaw()); c.player.setXRot(frame.pitch()); ((DoubleJoinerActionAccessor)c).veylance$pick(1);
@@ -319,6 +331,7 @@ public final class RemoteBridge {
             var event=pulses.poll(); if (event==null) break;
             if (event.epoch()!=epoch || event.lease()!=lease) continue;
             for (String action:event.actions()) {
+                if (applyDelegatedAction(c, action)) continue;
                 if (action.equals("inventoryClose") && c.gui.screen()==delegatedInventory) {
                     if (c.player.containerMenu.getCarried().isEmpty()) { delegatedInventory.onClose(); delegatedInventory=null; }
                     else send(command("inventory"));
@@ -341,6 +354,52 @@ public final class RemoteBridge {
         if (wasUsing && !frame.use() && c.player.isUsingItem()) c.gameMode.releaseUsingItem(c.player);
         wasAttacking=frame.attack(); wasUsing=frame.use();
     }
+    private boolean applyDelegatedAction(Minecraft c, String action) {
+        if (action.startsWith("chat:") || action.startsWith("command:")) {
+            try {
+                int split=action.indexOf(':');
+                String text=new String(Base64.getDecoder().decode(action.substring(split+1)),StandardCharsets.UTF_8);
+                if (text.isBlank() || text.length()>256 || text.chars().anyMatch(Character::isISOControl)) return true;
+                if (action.startsWith("command:")) RemoteCommandContext.forward(
+                    () -> ru.veylance.client.util.QueuedCommandScheduler.sendDirect(c.getConnection(),text,null));
+                else c.getConnection().sendChat(text);
+            } catch (IllegalArgumentException ignored) {}
+            return true;
+        }
+        if (action.equals("drop") || action.equals("dropStack") || action.equals("swapHands")) {
+            if (c.gui.screen()==null) {
+                var kind=action.equals("swapHands") ? ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND
+                    : action.equals("dropStack") ? ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS : ServerboundPlayerActionPacket.Action.DROP_ITEM;
+                c.getConnection().send(new ServerboundPlayerActionPacket(kind,net.minecraft.core.BlockPos.ZERO,net.minecraft.core.Direction.DOWN));
+            }
+            return true;
+        }
+        if (action.startsWith("menuClose:")) {
+            try {
+                int id=Integer.parseInt(action.substring(10));
+                if (allowInventory && c.player.containerMenu!=c.player.inventoryMenu && c.player.containerMenu.containerId==id)
+                    c.player.closeContainer();
+            } catch (NumberFormatException ignored) {}
+            return true;
+        }
+        if (!action.startsWith("menu:")) return false;
+        if (!allowInventory || c.gameMode==null) return true;
+        try {
+            String[] parts=action.split(":",-1);if(parts.length!=5)return true;
+            int id=Integer.parseInt(parts[1]), slot=Integer.parseInt(parts[2]), button=Integer.parseInt(parts[3]);
+            var menu=c.player.containerMenu;
+            if(menu.containerId!=id || slot!=-999 && (slot<0 || slot>=menu.slots.size()))return true;
+            ContainerInput kind=ContainerInput.valueOf(parts[4]);
+            boolean valid=switch(kind) {
+                case PICKUP, QUICK_MOVE, THROW, PICKUP_ALL -> button==0 || button==1;
+                case SWAP -> button>=0 && button<=8 || button==40;
+                case QUICK_CRAFT -> button>=0 && button<=10 && (button&3)<=2;
+                default -> false;
+            };
+            if(valid)c.gameMode.handleContainerInput(id,slot,button,kind,c.player);
+        } catch (IllegalArgumentException ignored) {}
+        return true;
+    }
     private static void selectSlot(Minecraft c,int slot){
         if(slot<0||slot>=9||c.player==null||c.player.getInventory().getSelectedSlot()==slot)return;
         c.player.getInventory().setSelectedSlot(slot);
@@ -360,11 +419,20 @@ public final class RemoteBridge {
         m.addProperty("yaw",p.getYRot()); m.addProperty("pitch",p.getXRot());
         m.addProperty("health",p.getHealth()); m.addProperty("food",p.getFoodData().getFoodLevel());
         m.addProperty("slot",p.getInventory().getSelectedSlot()); m.addProperty("time",c.level.getOverworldClockTime());
+        m.addProperty("mayFly",p.getAbilities().mayfly);m.addProperty("flying",p.getAbilities().flying);
+        m.addProperty("flySpeed",p.getAbilities().getFlyingSpeed());
+        m.addProperty("walkAttribute",p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
         var items=new JsonArray(); for (int i=0;i<36;i++) items.add(item(p.getInventory().getItem(i)));
         m.add("items",items);
         m.add("mainHand",item(p.getMainHandItem()));
         m.add("offHand",item(p.getOffhandItem()));
         m.add("carried",item(p.containerMenu.getCarried()));
+        var menu=new JsonObject();menu.addProperty("id",p.containerMenu.containerId);
+        var menuItems=new JsonArray();
+        for(var slot:p.containerMenu.slots.stream().limit(128).toList())menuItems.add(item(slot.getItem()));
+        menu.add("slots",menuItems);
+        menu.addProperty("external",p.containerMenu!=p.inventoryMenu);
+        m.add("menu",menu);
         send(m);
         long now=System.nanoTime();
         if (now>=nextHud) {

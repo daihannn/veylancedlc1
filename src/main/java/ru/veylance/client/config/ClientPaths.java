@@ -108,6 +108,10 @@ public final class ClientPaths {
                 for (Object obj5 : directoryStream) {
                     Path obj6 = (Path)obj5;
                     Path fileName = obj6.getFileName();
+                    if (Files.isRegularFile(obj6.resolve("doublejoin-vds.properties"))
+                        || Files.isDirectory(obj6.resolve("vds"))) {
+                        continue;
+                    }
                     if (fileName != null) {
                         String obj7 = fileName.toString();
                         Path path = ((Path)obj4).resolve(obj7);

@@ -279,6 +279,9 @@ public final class HudSettings {
 
         for (HudSettings.Widget widget : HudSettings.Widget.values()) {
             String obj = widget.name().toLowerCase() + ".";
+            if (widget == Widget.GLOBALS && !properties.containsKey("globals.enabled") && properties.containsKey("party.enabled")) {
+                obj = "party.";
+            }
             boolean flag2 = Boolean.parseBoolean(properties.getProperty(obj + "enabled", Boolean.toString(widget.enabledByDefault)));
             float f = flag ? widget.defaultX : parseFloat(properties.getProperty(obj + "x"), widget.defaultX);
             float f2 = flag ? widget.defaultY : parseFloat(properties.getProperty(obj + "y"), widget.defaultY);
@@ -440,7 +443,7 @@ public final class HudSettings {
         ITEMS("Item timers", 812.0F, 900.0F, 300.0F, 30.0F, true),
         TARGET("Target info", 857.0F, 673.0F, 206.0F, 91.0F, true, true),
         MEDIA("Media player", 827.6F, 20.0F, 264.8F, 36.0F, true, true),
-        PARTY("Party", 1476.0F, 340.0F, 184.0F, 131.0F, true, true),
+        GLOBALS("Globals", 1476.0F, 340.0F, 184.0F, 131.0F, true, true),
         INVENTORY("Inventory", 1684.0F, 950.0F, 216.0F, 110.0F, true, true),
         HELPER("Helper", 1716.0F, 885.0F, 184.0F, 55.0F, true, true),
         HOTBAR("Hotbar", 794.0F, 1016.0F, 332.0F, 44.0F, true, true),
@@ -490,7 +493,7 @@ public final class HudSettings {
                 ITEMS,
                 TARGET,
                 MEDIA,
-                PARTY,
+                GLOBALS,
                 INVENTORY,
                 HELPER,
                 HOTBAR,

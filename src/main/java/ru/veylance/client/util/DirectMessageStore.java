@@ -400,7 +400,7 @@ public final class DirectMessageStore {
             return false;
         }
 
-        ClientChatService.privmsg((String)recipient, (String)text);
+        if (!ClientChatService.privmsg((String)recipient, (String)text)) return false;
         Object obj2 = dialogImpl(recipient);
         long l = System.currentTimeMillis();
         DirectMessageStore.Msg msg = new DirectMessageStore.Msg(l, true, (String)text);

@@ -532,7 +532,6 @@ public final class VehicleModelFactory {
 
         VehicleGeometryHelpers.tube(body, -7.4F, -16.4F, -38.55F, 7.4F, -16.4F, -38.55F, 0.4F, 0.4F, 6, -15263200, true);
         VehicleGeometryHelpers.tube(body, -7.4F, -12.6F, -38.55F, 7.4F, -12.6F, -38.55F, 0.36F, 0.36F, 6, -15263200, true);
-        VehicleGeometryHelpers.licensePlate(body, -7.0F, -38.4F, 4.3F, 1.15F, -1.0F);
         VehicleGeometryHelpers.wheelArchPair(
             body, gelik.halfTrackWidth, gelik.frontAxleZ, gelik.frontWheelRadius, 0.85F, 1.65F, 2.8F, true, VehicleGeometryHelpers.count361
         );
@@ -541,7 +540,6 @@ public final class VehicleModelFactory {
         );
         VehicleGeometryHelpers.mirrors(body, 14.6F, -21.0F, -11.8F, 2.9F, VehicleGeometryHelpers.count361);
         VehicleGeometryHelpers.box(body, -16.6F, -10.0F, 32.0F, 16.6F, -4.5F, 35.4F, VehicleGeometryHelpers.count361, -15263200, VehicleGeometryHelpers.count363);
-        VehicleGeometryHelpers.licensePlate(body, -7.3F, 35.6F, 4.3F, 1.15F, 1.0F);
         VehicleGeometryHelpers.tube(body, 0.0F, -19.0F, 33.3F, 0.0F, -19.0F, 38.6F, 7.5F, 7.3F, 24, VehicleGeometryHelpers.count361, true);
         VehicleGeometryHelpers.tube(body, 0.0F, -19.0F, 34.1F, 0.0F, -19.0F, 38.0F, 7.85F, 7.85F, 24, -9734518, false);
         VehicleGeometryHelpers.tube(body, 0.0F, -19.0F, 38.55F, 0.0F, -19.0F, 38.88F, 2.1F, 2.1F, 14, -9734518, true);
@@ -695,7 +693,6 @@ public final class VehicleModelFactory {
             );
         }
 
-        VehicleGeometryHelpers.licensePlate(body, -5.6F, frontZ - 0.75F, 3.9F, 0.9F, -1.0F);
         VehicleGeometryHelpers.taperedBodyUV(
             body,
             frontZ - 0.6F,
@@ -738,7 +735,6 @@ public final class VehicleModelFactory {
         }
 
         VehicleGeometryHelpers.tube(body, 0.0F, -14.4F, 38.15F, 0.0F, -14.4F, 38.600002F, 0.9F, 0.9F, 14, -9734518, true);
-        VehicleGeometryHelpers.licensePlate(body, -10.4F, 38.5F, 4.3F, 1.1F, 1.0F);
         VehicleGeometryHelpers.taperedBodyUV(
             body, 35.4F, -6.7F, -3.6F, 12.2F, 12.0F, 38.7F, -6.5F, -3.5F, 9.6F, 9.4F, VehicleMaterialAtlas.CARBON_UV, -13354426, -13354426, -15263200
         );
@@ -938,7 +934,6 @@ public final class VehicleModelFactory {
         }
 
         VehicleGeometryHelpers.threePointStar(body, -11.0F, 36.449997F, 1.15F);
-        VehicleGeometryHelpers.licensePlate(body, -8.0F, 36.25F, 4.0F, 0.95F, 1.0F);
         VehicleGeometryHelpers.taperedBodyUV(
             body, 32.949997F, -6.3F, -3.9F, 12.4F, 12.2F, 36.6F, -6.1F, -3.8F, 9.4F, 9.2F, VehicleMaterialAtlas.CARBON_UV, -13354426, -13354426, -15263200
         );
@@ -1151,7 +1146,6 @@ public final class VehicleModelFactory {
         VehicleGeometryHelpers.glowTubePair(body, 5.4F, -10.75F, 38.45F, 9.2F, -10.75F, 37.5F, 0.24F, -58585);
         VehicleGeometryHelpers.glowTubePair(body, 9.2F, -10.75F, 37.5F, 12.9F, -11.8F, 36.85F, 0.22F, -58585);
         VehicleGeometryHelpers.glowTubePair(body, 9.2F, -10.75F, 37.5F, 12.9F, -9.75F, 36.85F, 0.22F, -58585);
-        VehicleGeometryHelpers.licensePlate(body, -10.75F, 38.5F, 3.9F, 0.95F, 1.0F);
         VehicleGeometryHelpers.taperedBodyUV(
             body, 34.65F, -7.4F, -3.2F, 14.6F, 14.2F, 38.6F, -7.2F, -3.0F, 12.6F, 12.2F, VehicleMaterialAtlas.CARBON_UV, -13354426, -13354426, -15263200
         );

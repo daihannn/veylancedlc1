@@ -79,7 +79,8 @@ public final class ClientScreen {
     private final Map table33 = new HashMap();
     public InlineTextField inlineTextField9;
     private final InlineTextField inlineTextField10 = new InlineTextField("Написать в #global", 400, ((Runnable)(() -> { ClientScreen.writeValue694(); })));
-    private final InlineTextField inlineTextField11 = new InlineTextField("NTX-XXXX-XXXX", 4096, ((Runnable)(() -> { ClientScreen.writeValue695(); })));
+    private final InlineTextField configName = new InlineTextField("Название конфига", 24, () -> {});
+    private final InlineTextField inlineTextField11 = new InlineTextField("Код обмена", 262144, ((Runnable)(() -> { ClientScreen.writeValue695(); })));
     private final InlineTextField inlineTextField12 = new InlineTextField("client_id или ссылка с ним", 400, ((Runnable)(() -> { ClientScreen.writeValue696(); })));
     private final InlineTextField inlineTextField13 = new InlineTextField("0", 12, ((Runnable)(() -> { ClientScreen.writeValue697(); })));
     private String label221 = "";
@@ -711,7 +712,7 @@ public final class ClientScreen {
     private float compute63(float f, float f2, float f3) {
         ThemeManager instance = ThemeManager.INSTANCE;
         List list = instance.customLooks();
-        int i = 6 + list.size();
+        int i = ThemePresets.CARDS.size() + list.size();
         this.compute53(
             "th.presets",
             "Пресеты",
@@ -1172,7 +1173,8 @@ public final class ClientScreen {
         this.compute53("sc.list", "Скрипты", "code", str, f, f2, f3, makeCls_0005Body4(this, list, instance));
         float f4 = f2 + 620.0F - 12.0F - 32.0F;
         float f5 = f + 12.0F;
-        float f6 = f3 - 24.0F - 114.0F;
+        // Reserve room for the MCP action so it remains visible at the right edge.
+        float f6 = f3 - 24.0F - 152.0F;
         float f7 = this.clickGuiScreen1.hover("cp.sc.new", f5, f4, f6, 32.0F, this.ratio457);
         UiDrawing.guiShapeRenderer20.render191(this.guiGraphicsExtractor3, f5, f4, f6, 32.0F, 9.0F, UiDrawing.computeIndex30(f7));
         UiDrawing.measure8(this.guiGraphicsExtractor3, UiDrawing.face16, "Новый скрипт", f5 + f6 / 2.0F, f4 + 16.0F, 11.5F, UiDrawing.computeIndex36());
@@ -1199,6 +1201,20 @@ public final class ClientScreen {
 
             this.clickGuiScreen1.clickable(obj, f4, 32.0F, 32.0F, taskArr[i], null);
         }
+
+        float mcpX = f5 + f6 + 6.0F + strings.length * 38.0F;
+        float mcpHover = this.clickGuiScreen1.hover("cp.sc.mcp", mcpX, f4, 32.0F, 32.0F, this.ratio457);
+        boolean mcpOn = McpServerController.running();
+        UiDrawing.guiShapeRenderer20.render191(this.guiGraphicsExtractor3, mcpX, f4, 32.0F, 32.0F, 9.0F,
+            mcpOn ? UiDrawing.accent(0.16F) : UiDrawing.blendColor3(UiDrawing.computeIndex47(), 0.06F + 0.04F * mcpHover));
+        UiDrawing.icon(this.guiGraphicsExtractor3, "terminal", mcpX + 9.5F, f4 + 9.5F, 13.0F,
+            mcpOn ? UiDrawing.accent() : UiDrawing.mix(UiDrawing.computeIndex43(), UiDrawing.computeIndex47(), mcpHover));
+        if (mcpHover > 0.6F) this.clickGuiScreen1.tooltip(mcpOn ? "MCP запущен — скопировать адрес" : "Запустить MCP", mcpX + 16.0F, f4 - 6.0F);
+        this.clickGuiScreen1.clickable(mcpX, f4, 32.0F, 32.0F, () -> {
+            McpServerController.start();
+            Minecraft.getInstance().keyboardHandler.setClipboard(McpServerController.ENDPOINT);
+            this.status(McpServerController.message() + " (адрес скопирован)");
+        }, null);
 
         return f + f3 + 8.0F;
     }
@@ -1580,7 +1596,7 @@ public final class ClientScreen {
     private void draw19() {
         if (!this.enabled84) {
             this.enabled84 = true;
-            VeylanceApiClient.myConfigs(makeConsumer18(this), makeConsumer19(this));
+            ProfileCloud.myConfigs(makeConsumer18(this), makeConsumer19(this));
         }
     }
 
@@ -1662,17 +1678,17 @@ public final class ClientScreen {
 
     private void process56(String str) {
         this.status("Удаляю " + str + "…");
-        VeylanceApiClient.deleteConfig(str, makeRunnable201(this, str), makeConsumer20(this));
+        ProfileCloud.deleteConfig(str, makeRunnable201(this, str), makeConsumer20(this));
     }
 
     private void process59(String str) {
         this.status("Загружаю " + str + "…");
-        VeylanceApiClient.process108(str, makeConsumer21(this), makeConsumer22(this));
+        ProfileCloud.download(str, makeConsumer21(this), makeConsumer22(this));
     }
 
     private void process73(String str) {
         this.status("Загружаю «" + str + "» в облако…");
-        VeylanceApiClient.uploadConfig(str, ConfigProfileStore.INSTANCE.readProfile(str), makeConsumer23(this), makeConsumer24(this));
+        ProfileCloud.uploadConfig(str, ConfigProfileStore.INSTANCE.readProfile(str), makeConsumer23(this), makeConsumer24(this));
     }
 
     private float compute37(float f, float f2, float f3) {
@@ -1690,9 +1706,23 @@ public final class ClientScreen {
 
     private void process60() {
         String obj = (this.inlineTextField11.text.isBlank() ? Minecraft.getInstance().keyboardHandler.getClipboard() : this.inlineTextField11.text).strip().toUpperCase(Locale.ROOT);
-        if (obj.matches("NTX-[A-Z0-9]{4}-[A-Z0-9]{4}")) {
-            this.status("Загружаю " + obj + "…");
-            VeylanceApiClient.process108(obj, makeConsumer25(this), makeConsumer26(this));
+        String localProfile = ConfigProfileStore.INSTANCE.profileForLocalCode(obj);
+        if (obj.matches("VEY-[A-F0-9]{16}")) {
+            this.process59(obj);
+            this.inlineTextField11.clear();
+            this.blur();
+        } else if (!localProfile.isEmpty()) {
+            if (!ConfigProfileStore.INSTANCE.load(localProfile)) {
+                this.status("Не удалось загрузить локальный профиль");
+                return;
+            }
+            ConfigProfileStore.INSTANCE.rememberActiveProfile(localProfile);
+            this.label221 = localProfile;
+            this.status("Локальный конфиг: «" + localProfile + "»");
+            this.inlineTextField11.clear();
+            this.blur();
+        } else if (obj.startsWith("VEY-") || obj.startsWith("NTX-")) {
+            this.status("Старый код. Попросите автора загрузить профиль на VDS");
         } else {
             String obj2 = ConfigProfileStore.INSTANCE
                 .importProfile(this.inlineTextField11.text.isBlank() ? Minecraft.getInstance().keyboardHandler.getClipboard() : this.inlineTextField11.text, "Импорт");
@@ -2153,7 +2183,7 @@ public final class ClientScreen {
     private float compute48(String str, float f, float f2, float f3) {
         LinkedHashSet linkedHashSet = new LinkedHashSet();
 
-        for (String str2 : (Iterable<String>)(Object)(VeylanceApiClient.resolveList15())) {
+        for (String str2 : (Iterable<String>)(Object)(ChatSession.users)) {
             if (str2.toLowerCase(Locale.ROOT).contains(str)) {
                 linkedHashSet.add(str2);
             }
@@ -2188,7 +2218,7 @@ public final class ClientScreen {
             UiDrawing.guiShapeRenderer20.render191(this.guiGraphicsExtractor3, f + 26.0F, f7 + 25.0F, 7.0F, 7.0F, 3.5F, ClientChatService.online(str3) ? -11746422 : -10063998);
             UiDrawing.text(this.guiGraphicsExtractor3, UiDrawing.face16, UiDrawing.resolveLabel5(UiDrawing.face16, str3, 11.5F, f3 - 60.0F), f + 42.0F, f7 + 19.0F, 11.5F, UiDrawing.computeIndex47());
             if (!str3.equalsIgnoreCase(obj2)) {
-                this.clickGuiScreen1.clickable(f, f7, f3, 38.0F, makeRunnable207(this, str3), null);
+                this.clickGuiScreen1.clickable(f, f7, f3, 38.0F, makeRunnable207(this, str3), () -> toggleIrcCard(str3));
             }
 
             UiDrawing.guiShapeRenderer20.draw41(f4);
@@ -2292,7 +2322,7 @@ public final class ClientScreen {
         ClientChatService.State obj2 = ClientChatService.state();
         String str2 = obj2 == ClientChatService.State.ONLINE
             ? formatText6(obj.size()) + " онлайн"
-            : (obj2 == ClientChatService.State.CONNECTING ? "подключение…" : "офлайн");
+            : (obj2 == ClientChatService.State.CONNECTING ? "подключение…" : ChatSession.error.isBlank() ? "офлайн" : ChatSession.error);
         this.compute53("irc.chats", "IRC", "message", str2, f, f2, f3, makeCls_0005Body15(this));
         return f + f3 + 8.0F;
     }
@@ -2326,6 +2356,12 @@ public final class ClientScreen {
         }
     }
 
+    private String expandedUser = "";
+
+    private void toggleIrcCard(String name) {
+        expandedUser = name.equalsIgnoreCase(expandedUser) ? "" : name;
+    }
+
     private void ircParticipants(float x, float y, float width) {
         java.util.Set<String> users=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for(String channel:ClientChatService.CHANNELS) {
@@ -2349,8 +2385,29 @@ public final class ClientScreen {
                     left+47,cy-5,13,UiDrawing.computeIndex47());
                 UiDrawing.text(this.guiGraphicsExtractor3,FontRenderer.Face.SF_REGULAR,
                     "В сети",left+47,cy+11,11,UiDrawing.mute());
-                this.clickGuiScreen1.clickable(left,row,w,40,()->{this.label224="@"+user;this.blur();},null);
-                row+=46;
+                boolean self = user.equalsIgnoreCase(ClientChatService.nick());
+                this.clickGuiScreen1.clickable(left,row,w,40,self ? () -> toggleIrcCard(user) :
+                    () -> {this.label224="@"+user;this.blur();}, () -> toggleIrcCard(user));
+                row+=44;
+                if (user.equalsIgnoreCase(expandedUser)) {
+                    var info = self ? IrcPresence.current : ChatSession.profiles.get(user);
+                    float height = self ? 109 : 83;
+                    UiDrawing.guiShapeRenderer20.render191(guiGraphicsExtractor3,left+4,row,w-8,height,10,UiDrawing.accent(.075F));
+                    UiDrawing.icon(guiGraphicsExtractor3,"user",left+13,row+10,12,UiDrawing.accent());
+                    String place = info == null ? "Нет данных" : info.place();
+                    UiDrawing.text(guiGraphicsExtractor3,UiDrawing.face16,UiDrawing.resolveLabel5(UiDrawing.face16,place,11,w-46),left+31,row+16,11,UiDrawing.computeIndex47());
+                    String session = info == null ? "—" : IrcPresence.duration(info.session());
+                    String total = info == null ? "—" : IrcPresence.duration(info.total());
+                    String since = info == null ? "—" : java.time.LocalTime.now().minusSeconds(info.session()).format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"));
+                    String[] lines = {"В клиенте с " + since, "Сеанс  ·  " + session, "Всего  ·  " + total};
+                    for(int j=0;j<lines.length;j++) UiDrawing.text(guiGraphicsExtractor3,UiDrawing.face15,
+                        UiDrawing.resolveLabel5(UiDrawing.face15,lines[j],10.5F,w-30),left+14,row+36+j*17,10.5F,UiDrawing.computeIndex43());
+                    if (self) {
+                        UiDrawing.text(guiGraphicsExtractor3,UiDrawing.face16,IrcPresence.share ? "Скрыть сервер" : "Показывать сервер",left+14,row+94,11,UiDrawing.accent());
+                        clickGuiScreen1.clickable(left+6,row+83,w-12,24,IrcPresence::toggle,null);
+                    }
+                    row+=height+6;
+                }
             }
             return row-top;
         });
@@ -2376,7 +2433,7 @@ public final class ClientScreen {
         String obj = ConfigProfileStore.INSTANCE.active();
         if (obj != null && !obj.isEmpty()) {
             this.status("Загружаю «" + obj + "» в облако…");
-            VeylanceApiClient.uploadConfig(obj, ConfigProfileStore.INSTANCE.readProfile(obj), makeConsumer27(this), makeConsumer28(this));
+            ProfileCloud.uploadConfig(obj, ConfigProfileStore.INSTANCE.readProfile(obj), makeConsumer27(this), makeConsumer28(this));
         } else {
             this.status("Нет активного конфига");
         }
@@ -3631,7 +3688,7 @@ public final class ClientScreen {
         ArrayList list = new ArrayList();
         if (flag) {
             String obj3 = this.label224.substring(1);
-            String name = Minecraft.getInstance().getUser().getName();
+            String name = ClientChatService.nick();
 
             for (DirectMessageStore.Msg msg : (Iterable<DirectMessageStore.Msg>)(Object)(DirectMessageStore.messages(obj3))) {
                 list.add(
@@ -4582,7 +4639,7 @@ public final class ClientScreen {
         UiDrawing.text(
             this.guiGraphicsExtractor3,
             str2.isEmpty() ? UiDrawing.face15 : UiDrawing.face18,
-            str2.isEmpty() ? "Ещё не в облаке" : str2,
+            str2.isEmpty() ? "Создать код на VDS" : str2,
             obj + 10.0F,
             f6 + 14.0F,
             11.5F,
@@ -4614,13 +4671,7 @@ public final class ClientScreen {
     }
 
     private void lmb_configDetails_3(String str, ConfigProfileStore configProfileStore, String str2) {
-        if (str.isEmpty()) {
-            Minecraft.getInstance().keyboardHandler.setClipboard(configProfileStore.readProfile(str2));
-            this.status("Конфиг скопирован в буфер обмена");
-        } else {
-            Minecraft.getInstance().keyboardHandler.setClipboard(str);
-            this.status("Код " + str + " скопирован");
-        }
+        this.process73(str2);
     }
 
     private static boolean lmb_configDetails_2(String str, VeylanceApiClient.CloudConfig cloudConfig) {
@@ -4646,17 +4697,7 @@ public final class ClientScreen {
         UiDrawing.guiShapeRenderer20.render191(this.guiGraphicsExtractor3, f7, f6, 29.0F, 28.0F, 9.0F, UiDrawing.computeIndex30(f8));
         UiDrawing.render37(this.guiGraphicsExtractor3, "download", f7 + 14.5F, f6 + 14.0F, 13.0F, UiDrawing.computeIndex36());
         this.clickGuiScreen1.clickable(f7, f6, 29.0F, 28.0F, makeRunnable273(this), null);
-        f6 += 36.0F;
-        UiDrawing.text(
-            this.guiGraphicsExtractor3,
-            UiDrawing.face14,
-            UiDrawing.resolveLabel5(UiDrawing.face14, "Код вида NTX-XXXX-XXXX или текст конфига из буфера", 10.0F, f4),
-            obj,
-            f6 + 6.0F,
-            10.0F,
-            UiDrawing.mute()
-        );
-        return f6 + 16.0F - f2;
+        return f6 + 36.0F - f2;
     }
 
     private void lmb_uploadConfig_1(String str) {
@@ -4730,6 +4771,7 @@ public final class ClientScreen {
     }
 
     private void lmb_loadCloud_0(List list) {
+        this.label229 = "";
         this.entries39 = list;
     }
 
@@ -4873,7 +4915,10 @@ public final class ClientScreen {
             f8 += 244;
         }
 
-        float obj6 = Math.max(f8, f5 + 576.0F);
+        float obj6 = Math.max(f8, f5 + 538.0F);
+        Runnable createProfile = makeRunnable278(this, list2, configProfileStore);
+        this.draw12(this.configName, "cf.name", obj, obj6, f4, 28, true, null, createProfile);
+        obj6 += 38;
         float f11 = (f4 - 8.0F) / 2.0F;
         this.draw30("cf.new", obj, obj6, f11, "plus", "Создать", true, makeRunnable278(this, list2, configProfileStore));
         this.draw30("cf.import", obj + f11 + 8.0F, obj6, f11, "download", "Импорт", false, makeRunnable279(this));
@@ -4887,7 +4932,24 @@ public final class ClientScreen {
     }
 
     private void lmb_configLocal_4(List list, ConfigProfileStore configProfileStore) {
-        String obj = "Конфиг " + (list.size() + 1);
+        String obj = configName.text.strip();
+        if (obj.isEmpty()) {
+            int suffix = 1;
+            do { obj = "Конфиг " + suffix++; } while (list.contains(obj));
+        }
+        if (ConfigProfileStore.sanitizeProfileName(obj).isEmpty()) {
+            this.status("Имя: до 24 букв, цифр, пробелов, _ или -");
+            return;
+        }
+        for (Object existing : list) {
+            if (obj.equalsIgnoreCase(existing.toString())) {
+                this.status("Такое имя уже занято");
+                return;
+            }
+        }
+        configName.clear();
+        this.blur();
+        this.count261 = 0;
         if (configProfileStore.save(obj)) {
             configProfileStore.rememberActiveProfile(obj);
             this.label221 = obj;
@@ -5617,12 +5679,13 @@ public final class ClientScreen {
         float obj = f + 8.0F;
         float f4 = f2 + 6.0F;
 
-        for (int i = 0; i < 6; i++) {
+        for (int row = 0; row < ThemePresets.CARDS.size(); row++) {
+            int i = ThemePresets.CARDS.get(row);
             this.draw25(
                 "pr" + i,
                 obj + Math.max(0,(f3-204)/2),
-                f4 + i * 127,
-                ThemeManager.labelArray43[i],
+                f4 + row * 127,
+                ThemePresets.NAMES.get(ThemePresets.index(i)),
                 i,
                 themeManager.preset() == i,
                 makeRunnable302(themeManager, i),
@@ -5630,7 +5693,7 @@ public final class ClientScreen {
             );
         }
 
-        float obj3 = f4 + 772.0F;
+        float obj3 = f4 + ThemePresets.CARDS.size() * 127 + 10;
 
         for (int i2 = 0; i2 < list.size(); i2++) {
             String[] obj2 = (String[])list.get(i2);
@@ -5639,7 +5702,7 @@ public final class ClientScreen {
                 obj + Math.max(0,(f3-204)/2),
                 obj3 + i2 * 127,
                 obj2[0],
-                computeIndex58(obj2[1]),
+                ThemePresets.normalize(computeIndex58(obj2[1])),
                 false,
                 makeFalse2(themeManager, obj2),
                 makeRunnable303(themeManager, i2)

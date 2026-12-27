@@ -19,12 +19,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  }
  @Inject(method="onScroll",at=@At("HEAD"),cancellable=true)
  private void doublejoin$lockScroll(long window,double x,double y,CallbackInfo ci){
-  if(window==Minecraft.getInstance().getWindow().handle()&&dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive()) ci.cancel();
+  if(window==Minecraft.getInstance().getWindow().handle() && Minecraft.getInstance().gui.screen()==null
+      && dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive()) ci.cancel();
  }
  @Inject(method="onButton",at=@At("HEAD"),cancellable=true) private void doublejoin$button(long window,MouseButtonInfo button,int action,CallbackInfo ci){
   if(window==Minecraft.getInstance().getWindow().handle()&&action==1){
    dev.veylance.misc.DoubleJoiner.RemoteBridge.ownerMouseInput();
-   if(dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive()) ci.cancel();
+   if(Minecraft.getInstance().gui.screen()==null && dev.veylance.misc.DoubleJoiner.DoubleJoiner.controlActive()) ci.cancel();
   }
  }
 }

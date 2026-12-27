@@ -131,7 +131,7 @@ public final class HudRenderer implements HudElement {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.gui.screen() instanceof ChatScreen) {
             float hudScale = scale(minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
-            for (HudSettings.Widget widget : new HudSettings.Widget[]{HudSettings.Widget.POTIONS,HudSettings.Widget.KEYBINDS,HudSettings.Widget.COOLDOWNS,HudSettings.Widget.NEAR_PLAYERS,HudSettings.Widget.PARTY,HudSettings.Widget.STAFF}) {
+            for (HudSettings.Widget widget : new HudSettings.Widget[]{HudSettings.Widget.POTIONS,HudSettings.Widget.KEYBINDS,HudSettings.Widget.COOLDOWNS,HudSettings.Widget.NEAR_PLAYERS,HudSettings.Widget.GLOBALS,HudSettings.Widget.STAFF}) {
                 if (!HudSettings.INSTANCE.active(widget)) continue;
                 float[] point = this.local(widget, (float)d / hudScale, (float)d2 / hudScale);
                 float width = width(minecraft, widget);
@@ -375,8 +375,8 @@ public final class HudRenderer implements HudElement {
         widgets2[9] = targetHudWidget;
         MediaHudWidget mediaHudWidget = new MediaHudWidget();
         widgets2[10] = mediaHudWidget;
-        PartyHudWidget partyHudWidget = new PartyHudWidget();
-        widgets2[11] = partyHudWidget;
+        GlobalsHudWidget globalsHudWidget = new GlobalsHudWidget();
+        widgets2[11] = globalsHudWidget;
         InventoryHudWidget inventoryHudWidget = new InventoryHudWidget();
         widgets2[12] = inventoryHudWidget;
         HelperHudWidget helperHudWidget = new HelperHudWidget();

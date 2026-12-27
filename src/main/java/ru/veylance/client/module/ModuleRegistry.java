@@ -104,7 +104,7 @@ import ru.veylance.client.module.movement.NoSlowModule;
 import ru.veylance.client.module.movement.NoWebModule;
 import ru.veylance.client.module.visuals.OrbitModule;
 import ru.veylance.client.module.visuals.ParticlesModule;
-import ru.veylance.client.module.misc.PartyModule;
+import ru.veylance.client.module.misc.GlobalsModule;
 import ru.veylance.client.module.visuals.PetModule;
 import ru.veylance.client.module.visuals.PredictionModule;
 import ru.veylance.client.module.visuals.ScanWorldModule;
@@ -261,7 +261,7 @@ public final class ModuleRegistry {
         this.registerInternal(new AutoSellModule());
         this.registerInternal(new DiscordRPCModule());
         this.registerInternal(new AutoBuyModule());
-        this.registerInternal(new PartyModule());
+        this.registerInternal(new GlobalsModule());
         this.registerInternal(new LayoutFixerModule());
         this.registerInternal(new NameProtectModule());
         this.registerInternal(new OrbitModule());
@@ -491,11 +491,8 @@ public final class ModuleRegistry {
                 autoBuyModule.update85(mc, i, i2);
             }
 
-            PartyModule partyModule = (PartyModule)this.getByClass(PartyModule.class);
-            if (partyModule != null) {
-                partyModule.handleKey(mc, i, i2);
-            }
-
+            GlobalsModule globals = (GlobalsModule)this.getByClass(GlobalsModule.class);
+            if (globals != null) globals.handleKey(mc, i, i2);
             ChestTrackerModule chestTrackerModule = (ChestTrackerModule)this.getByClass(ChestTrackerModule.class);
             if (chestTrackerModule != null) {
                 chestTrackerModule.update88(mc, i, i2);
@@ -596,6 +593,9 @@ public final class ModuleRegistry {
     private static String resolveLabel41(Properties properties, ClientModule clientModule, Setting setting) {
         String obj = clientModule.getId() + ".";
         String property = properties.getProperty(obj + setting.getId());
+        if (clientModule instanceof GlobalsModule && "mark".equals(setting.getId()) && (property == null || "-1".equals(property))) {
+            property = properties.getProperty("party.mark", property);
+        }
         return property == null && setting instanceof MultiSelectSetting
             ? ((MultiSelectSetting)setting)
                 .getOptions()

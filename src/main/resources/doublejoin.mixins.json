@@ -7,11 +7,10 @@
     "DoubleJoinBossHudAccessor",
     "DoubleJoinTabHudAccessor",
     "DoubleJoinerWorldMixin",
-    "DoubleJoinerServerMixin",
-    "DoubleJoinerLoginMixin",
-    "DoubleJoinerInputMixin",
     "ClientInputAccessor",
     "DoubleJoinerClientMixin",
+    "DoubleJoinerReclaimKeyMixin",
+    "DoubleJoinerCommandMixin",
     "DoubleJoinerWindowMixin",
     "DoubleJoinerMovementMixin",
     "DoubleJoinerMouseMixin"

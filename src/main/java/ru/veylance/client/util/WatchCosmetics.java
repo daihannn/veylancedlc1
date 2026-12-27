@@ -1307,8 +1307,13 @@ public final class WatchCosmetics {
 
             for (int i3 = 0; i3 < str.length(); i3++) {
                 char obj2 = str.charAt(i3);
+                int glyphIndex = glyphIndex(obj2);
+                if (glyphIndex < 0) {
+                    obj4 += 1.7F;
+                    continue;
+                }
 
-                for (float[] floats : GLYPH_STROKES["0123456789NIGHTXAUOMC".indexOf(obj2)]) {
+                for (float[] floats : GLYPH_STROKES[glyphIndex]) {
                     for (int i4 = 0; i4 + 3 < floats.length; i4 += 2) {
                         float obj3 = obj4 + floats[i4];
                         float f10 = floats[i4 + 1] - 3.0F;
@@ -1330,9 +1335,11 @@ public final class WatchCosmetics {
         }
 
         private static float width(char ch) {
+            int glyphIndex = glyphIndex(ch);
+            if (glyphIndex < 0) return 0.0F;
             float obj = 0.0F;
 
-            for (float[] floats : GLYPH_STROKES["0123456789NIGHTXAUOMC".indexOf(ch)]) {
+            for (float[] floats : GLYPH_STROKES[glyphIndex]) {
                 for (int i = 0; i < floats.length; i += 2) {
                     obj = Math.max(obj, floats[i]);
                 }
@@ -1341,8 +1348,12 @@ public final class WatchCosmetics {
             return obj;
         }
 
+        private static int glyphIndex(char ch) {
+            return "0123456789NIGHTXAUOMCVEYL".indexOf(ch);
+        }
+
         static {
-            float[][][] glyphStrokes = new float[21][][];
+            float[][][] glyphStrokes = new float[25][][];
             float[][] floats = new float[1][];
             float[] floats2 = new float[]{1.0F, 0.0F, 3.0F, 0.0F, 4.0F, 1.0F, 4.0F, 5.0F, 3.0F, 6.0F, 1.0F, 6.0F, 0.0F, 5.0F, 0.0F, 1.0F, 1.0F, 0.0F};
             ((Object[])floats)[0] = floats2;
@@ -1445,6 +1456,10 @@ public final class WatchCosmetics {
             float[] floats49 = new float[]{4.0F, 1.0F, 3.0F, 0.0F, 1.0F, 0.0F, 0.0F, 1.0F, 0.0F, 5.0F, 1.0F, 6.0F, 3.0F, 6.0F, 4.0F, 5.0F};
             ((Object[])floats48)[0] = floats49;
             ((Object[])glyphStrokes)[20] = floats48;
+            glyphStrokes[21] = new float[][]{{0, 0, 2, 6, 4, 0}};
+            glyphStrokes[22] = new float[][]{{4, 0, 0, 0, 0, 6, 4, 6}, {0, 3, 3, 3}};
+            glyphStrokes[23] = new float[][]{{0, 0, 2, 3, 4, 0}, {2, 3, 2, 6}};
+            glyphStrokes[24] = new float[][]{{0, 0, 0, 6, 4, 6}};
             GLYPH_STROKES = glyphStrokes;
         }
     }

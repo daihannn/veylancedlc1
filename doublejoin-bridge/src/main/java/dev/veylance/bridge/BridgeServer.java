@@ -54,6 +54,8 @@ public final class BridgeServer {
     private final Set<Integer> entityIds = new HashSet<>();
     private final Set<UUID> profiles = new HashSet<>();
     private Inventory view;
+    private int mirroredMenuId=-1, mirroredContainerSlots, mirroredDisplaySlots, closedMenuId=-1, inventoryRevision;
+    private final MotionReconciler movement = new MotionReconciler();
     private final RemoteHud remoteHud=new RemoteHud();
     private final Map<Long, Long> chunkHashes = new HashMap<>();
 
@@ -187,14 +189,11 @@ public final class BridgeServer {
             }
             boolean live = granted;
             var target = pose();
-            if (now - lastPose >= (live ? 1_000_000_000L : 100_000_000L)) {
+            if (now - lastPose >= 100_000_000L) {
                 lastPose = now;
                 if (live) {
                     var current = p.getPosition();
-                    double dx = current.x() - target.x();
-                    double dy = current.y() - target.y();
-                    double dz = current.z() - target.z();
-                    if (dx * dx + dy * dy + dz * dz > 16.0)
+                    if (movement.shouldCorrect(now,current.x(),current.y(),current.z(),target.x(),target.y(),target.z(),p.getLatency()))
                         p.teleport(new Pos(target.x(), target.y(), target.z(), 0, 0), null, RelativeFlags.VIEW);
                 } else {
                     p.teleport(target);
@@ -249,22 +248,34 @@ public final class BridgeServer {
             case "state" -> {
                 state = m;
                 instance.setTime(n(m,"time",6000));
+                if(granted && guest!=null)applyMovementAbilities(guest);
                 if (!granted) { yaw = pose().yaw(); pitch = pose().pitch(); selected = (int)n(m,"slot",0); }
             }
             case "hud" -> {
                 if (guest!=null)remoteHud.apply(guest,m.getAsJsonObject("snapshot"));
+            }
+            case "message" -> {
+                if(guest!=null && m.has("text")) {
+                    String text=m.get("text").getAsString();
+                    if(text.length()<=2048) {
+                        if(b(m,"overlay"))guest.sendActionBar(Component.text(text));
+                        else guest.sendMessage(Component.text(text));
+                    }
+                }
             }
             case "chunk" -> chunk(m);
             case "entities" -> entities(m);
             case "grant", "revoke" -> {
                 clearInput();
                 lease = n(m,"lease",0); granted = type.equals("grant"); inventoryAllowed = b(m,"inventory");
+                movement.reset();
                 yaw = pose().yaw(); pitch = pose().pitch(); selected = state == null ? 0 : (int)n(state,"slot",0);
                 if (guest != null) {
                     guest.setGameMode(granted ? GameMode.SURVIVAL : GameMode.SPECTATOR);
                     presentHotbar(guest,granted ? GameMode.SURVIVAL : GameMode.ADVENTURE);
-                    guest.setAllowFlying(!granted); guest.setFlying(!granted); guest.setFlyingSpeed(granted ? 0.05f : 0);
-                    guest.setNoGravity(true); guest.setHasPhysics(false);
+                    applyMovementAbilities(guest);
+                    guest.setNoGravity(!granted); guest.setHasPhysics(false);
+                    guest.teleport(new Pos(pose().x(),pose().y(),pose().z(),yaw,pitch));
                 }
             }
             case "inventory" -> {
@@ -404,19 +415,53 @@ public final class BridgeServer {
         var slots=state.getAsJsonArray("items");
         for (int i=0;i<Math.min(36,slots.size());i++) {
             var stack=item(slots.get(i)); setDisplaySlot(p.getInventory(),i,stack);
-            if (view != null) setDisplaySlot(view,i < 9 ? i+27 : i-9,stack);
+            if (view != null && mirroredMenuId<0) setDisplaySlot(view,i < 9 ? i+27 : i-9,stack);
         }
         var off=item(state.get("offHand"));
         var held=p.getHeldSlot();
         if (!off.equals(p.getInventory().getEquipment(EquipmentSlot.OFF_HAND,held)))
             p.getInventory().setEquipment(EquipmentSlot.OFF_HAND,held,off);
-        if (view != null){
+        if (view != null && mirroredMenuId<0){
             var main=state.has("mainHand")?item(state.get("mainHand"))
                     : ownerSlot()<slots.size()?item(slots.get(ownerSlot())):ItemStack.AIR;
             setDisplaySlot(view,36,main);
             setDisplaySlot(view,37,off);
         }
         if (state.has("carried")) p.getInventory().setCursorItem(item(state.get("carried")));
+        mirrorMenu(p);
+    }
+
+    private void mirrorMenu(Player p) {
+        if (!granted || !inventoryAllowed || state==null || !state.has("menu")) return;
+        var menu=state.getAsJsonObject("menu");
+        int id=(int)n(menu,"id",0);
+        var slots=menu.getAsJsonArray("slots");
+        if(slots==null || slots.size()>128)return;
+        if(!b(menu,"external")) {
+            if(mirroredMenuId!=-1 && view!=null && p.getOpenInventory()==view)p.closeInventory();
+            mirroredMenuId=-1;view=null;closedMenuId=-1;
+            if(slots.size()==46){
+                var items=new ArrayList<ItemStack>();for(var value:slots)items.add(item(value));
+                p.sendPacket(new WindowItemsPacket(0,++inventoryRevision,items,item(state.get("carried"))));
+            }
+            return;
+        }
+        int upper=slots.size()-36;
+        if(upper<1 || upper>54 || closedMenuId==id)return;
+        if(mirroredMenuId!=id || mirroredContainerSlots!=upper || view==null) {
+            InventoryType[] types={InventoryType.CHEST_1_ROW,InventoryType.CHEST_2_ROW,InventoryType.CHEST_3_ROW,
+                InventoryType.CHEST_4_ROW,InventoryType.CHEST_5_ROW,InventoryType.CHEST_6_ROW};
+            int rows=(upper+8)/9;
+            view=new Inventory(types[rows-1],Component.text("Контейнер основного ПК"));
+            mirroredMenuId=id;mirroredContainerSlots=upper;mirroredDisplaySlots=rows*9;closedMenuId=-1;
+            for(int i=0;i<upper;i++)setDisplaySlot(view,i,item(slots.get(i)));
+            p.openInventory(view);
+        } else for(int i=0;i<upper;i++)setDisplaySlot(view,i,item(slots.get(i)));
+    }
+
+    private void textAction(String prefix,String text) {
+        if(text==null || text.isBlank() || text.length()>256 || text.chars().anyMatch(Character::isISOControl))return;
+        pulse(prefix+Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8)));
     }
 
 
@@ -461,11 +506,13 @@ public final class BridgeServer {
             keys = (input.forward()?1:0)|(input.backward()?2:0)|(input.left()?4:0)|(input.right()?8:0)
                     |(input.jump()?16:0)|(input.shift()?32:0)|(input.sprint()?64:0);
         } else if (packet instanceof ClientPlayerRotationPacket look) {
-            look(look.yaw(),look.pitch()); event.setCancelled(true);
+            look(look.yaw(),look.pitch());
+            if(!Float.isFinite(look.yaw()) || !Float.isFinite(look.pitch()))event.setCancelled(true);
         } else if (packet instanceof ClientPlayerPositionAndRotationPacket look) {
-            look(look.position().yaw(),look.position().pitch()); event.setCancelled(true);
+            look(look.position().yaw(),look.position().pitch());
+            if(!Float.isFinite(look.position().yaw()) || !Float.isFinite(look.position().pitch()))event.setCancelled(true);
         } else if (packet instanceof ClientPlayerPositionPacket || packet instanceof ClientPlayerPositionStatusPacket) {
-            event.setCancelled(true);
+            // Let Minestom update the guest's predicted position before comparing with the owner.
         } else if (packet instanceof ClientHeldItemChangePacket slot) {
             if (granted && slot.slot() >= 0 && slot.slot() < 9) { selected=slot.slot(); pulse("slot"); }
             event.setCancelled(true);
@@ -474,6 +521,9 @@ public final class BridgeServer {
                 case STARTED_DIGGING -> { attack=true; pulse("attack"); }
                 case FINISHED_DIGGING, CANCELLED_DIGGING -> attack=false;
                 case UPDATE_ITEM_STATE -> use=false;
+                case DROP_ITEM -> pulse("drop");
+                case DROP_ITEM_STACK -> pulse("dropStack");
+                case SWAP_ITEM_HAND -> pulse("swapHands");
                 default -> {}
             }
             guest.sendPacket(new AcknowledgeBlockChangePacket(action.sequence())); event.setCancelled(true);
@@ -488,14 +538,34 @@ public final class BridgeServer {
         } else if (packet instanceof ClientInteractEntityPacket interact) {
             if (granted) pulse(interact.hand() == null ? "attack" : "use"); event.setCancelled(true);
         } else if (packet instanceof ClientClickWindowPacket click) {
-            if (granted && inventoryAllowed && view != null && guest.getOpenInventory() == view
+            if(inventoryAllowed && state!=null && state.has("menu")) {
+                var menu=state.getAsJsonObject("menu");int id=(int)n(menu,"id",0);
+                int slot=click.slot();boolean valid=false;
+                if(b(menu,"external") && view!=null && guest.getOpenInventory()==view && click.windowId()==view.getWindowId() && id==mirroredMenuId) {
+                    if(slot==-999)valid=true;
+                    else if(slot>=0 && slot<mirroredContainerSlots)valid=true;
+                    else if(slot>=mirroredDisplaySlots && slot<mirroredDisplaySlots+36) {
+                        slot=mirroredContainerSlots+slot-mirroredDisplaySlots;valid=true;
+                    }
+                } else if(!b(menu,"external") && click.windowId()==0 && (slot==-999 || slot>=0 && slot<46))valid=true;
+                if(valid && click.clickType()!=ClientClickWindowPacket.ClickType.CLONE)
+                    pulse("menu:"+id+":"+slot+":"+click.button()+":"+click.clickType().name());
+            } else if (granted && inventoryAllowed && view != null && guest.getOpenInventory() == view
                     && click.clickType()==ClientClickWindowPacket.ClickType.PICKUP
                     && click.slot() >= 0 && click.slot() < 36 && (click.button() == 0 || click.button() == 1))
                 pulse("inventory:" + click.slot() + ":" + click.button());
             event.setCancelled(true); mirrorInventory(guest);
         } else if (packet instanceof ClientCloseWindowPacket) {
-            if (granted && inventoryAllowed && view!=null) pulse("inventoryClose");
+            if (granted && inventoryAllowed && mirroredMenuId!=-1) {
+                closedMenuId=mirroredMenuId;pulse("menuClose:"+mirroredMenuId);
+            } else if (granted && inventoryAllowed && view!=null) pulse("inventoryClose");
             view=null;
+        } else if(packet instanceof ClientChatMessagePacket chat) {
+            textAction("chat:",chat.message());event.setCancelled(true);
+        } else if(packet instanceof ClientCommandChatPacket command) {
+            textAction("command:",command.message());event.setCancelled(true);
+        } else if(packet instanceof ClientSignedCommandChatPacket command) {
+            textAction("command:",command.message());event.setCancelled(true);
         } else if (packet instanceof ClientCreativeInventoryActionPacket || packet instanceof ClientEntityActionPacket) {
             event.setCancelled(true);
         }
@@ -503,6 +573,17 @@ public final class BridgeServer {
     private void look(float yaw, float pitch) {
         if (granted && Float.isFinite(yaw) && Float.isFinite(pitch)) {
             this.yaw=yaw; this.pitch=Math.clamp(pitch,-90,90);
+        }
+    }
+    private void applyMovementAbilities(Player player) {
+        boolean mayFly=!granted || state!=null && b(state,"mayFly");
+        boolean flying=!granted || mayFly && state!=null && b(state,"flying");
+        player.setAllowFlying(mayFly);player.setFlying(flying);
+        player.setFlyingSpeed(granted ? (float)Math.clamp(state==null?0.05:d(state,"flySpeed",0.05),0.0,1.0) : 0);
+        if(granted && state!=null) {
+            double speed=d(state,"walkAttribute",0.1);
+            if(Double.isFinite(speed) && speed>=0 && speed<=2)
+                player.getAttribute(net.minestom.server.entity.attribute.Attribute.MOVEMENT_SPEED).setBaseValue(speed);
         }
     }
     private void pulse(String value) { if (actions.size() < 16 && !actions.contains(value)) actions.add(value); }

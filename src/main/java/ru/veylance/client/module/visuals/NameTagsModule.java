@@ -195,6 +195,7 @@ public final class NameTagsModule extends ClientModule {
     }
 
     public boolean isValid28(Minecraft mc, LivingEntity living) {
+        if (living instanceof net.minecraft.world.entity.player.Player friend && ru.veylance.client.util.FriendsManager.INSTANCE.contains(friend.getGameProfile().name())) return false;
         if (living == null || living == mc.player || !living.isAlive() || living.isRemoved()) {
             return false;
         }

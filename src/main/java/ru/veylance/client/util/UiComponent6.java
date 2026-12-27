@@ -5,6 +5,7 @@ import ru.veylance.client.gui.GuiShapeRenderer;
 import ru.veylance.client.hud.HudDrawing;
 import ru.veylance.client.hud.HudRenderer;
 import ru.veylance.client.module.ModuleRegistry;
+import ru.veylance.client.module.misc.GlobalsModule;
 import ru.veylance.client.module.misc.NameProtectModule;
 import ru.veylance.client.module.visuals.NameTagsModule;
 import ru.veylance.client.api.VeylanceApiClient;
@@ -122,7 +123,9 @@ public final class UiComponent6 implements HudElement {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null) {
             ClientModule clientModule = ModuleRegistry.INSTANCE.getByClass(NameTagsModule.class);
-            if (clientModule instanceof NameTagsModule && ((NameTagsModule)clientModule).isEnabled()) {
+            GlobalsModule group = (GlobalsModule)ModuleRegistry.INSTANCE.getByClass(GlobalsModule.class);
+            if ((group != null && (!group.marks(minecraft.level).isEmpty() || !group.peers(minecraft.level).isEmpty()))
+                    || (clientModule instanceof NameTagsModule && ((NameTagsModule)clientModule).isEnabled())) {
                 WorldBlurRenderer.request();
             }
         }
@@ -153,11 +156,17 @@ public final class UiComponent6 implements HudElement {
             boolean obj2 = nameTagsModule != null && nameTagsModule.isEnabled();
             boolean flag = ModulePreviewAnimator.INSTANCE.active();
             float f3 = ModulePreviewAnimator.INSTANCE.selfTagVisibility();
-            if ((obj2 || !(f3 <= 0.0F) || !this.table109.isEmpty() || !this.table108.isEmpty()) && this.worldProjection7.capture(minecraft, graphics.guiWidth(), graphics.guiHeight())) {
+            GlobalsModule globals = (GlobalsModule)ModuleRegistry.INSTANCE.getByClass(GlobalsModule.class);
+            List<GlobalsChannel.Mark> pins = globals == null ? List.of() : globals.marks(level);
+            List<GlobalsChannel.Peer> peers = globals == null ? List.of() : globals.peers(level);
+            if ((!peers.isEmpty() || !pins.isEmpty() || obj2 || !(f3 <= 0.0F) || !this.table109.isEmpty() || !this.table108.isEmpty()) && this.worldProjection7.capture(minecraft, graphics.guiWidth(), graphics.guiHeight())) {
                 HudDrawing.process132(obj);
                 this.drawItems(graphics, minecraft, level, deltaTracker, obj2 && !flag && nameTagsModule.isValid29(), f2);
                 if (!flag) {
-                    this.drawParty(graphics, minecraft, level, deltaTracker);
+                    if (!pins.isEmpty() || !peers.isEmpty()) {
+                        GlobalsHud.draw(graphics, this.worldProjection7, level,
+                        deltaTracker.getGameTimeDeltaPartialTick(true), pins, peers, globals == null ? -1 : globals.anarchy());
+                    }
                 }
 
                 for (ClientSupportTag tag : (Iterable<ClientSupportTag>)(Object)(this.table109.values())) {
@@ -269,92 +278,6 @@ public final class UiComponent6 implements HudElement {
             this.table108.clear();
             this.state563 = null;
         }
-    }
-
-    private void drawParty(GuiGraphicsExtractor graphics, Minecraft mc, ClientLevel level, DeltaTracker deltaTracker) {
-        VeylanceApiClient.Party obj = VeylanceApiClient.party();
-        if (obj != null) {
-            float obj2 = HudRenderer.scale(graphics.guiWidth(), graphics.guiHeight());
-            Vector3f vector3f = new Vector3f();
-            String name = mc.getUser().getName();
-            String str = level.dimension().identifier().toString();
-
-            for (VeylanceApiClient.Member member : obj.members()) {
-                if (member.pos() != null && !member.name().equalsIgnoreCase(name)) {
-                    boolean obj3 = false;
-                    Iterator it = level.players().iterator();
-
-                    while (it.hasNext()) {
-                        if (((Player)it.next()).getGameProfile().name().equalsIgnoreCase(member.name())) {
-                            obj3 = true;
-                            break;
-                        }
-                    }
-
-                    if (!obj3) {
-                        double[] obj5 = member.pos();
-                        if (this.worldProjection7.project(obj5[0], obj5[1] + 2.1, obj5[2], vector3f)) {
-                            float obj6 = (float)Math.sqrt(this.worldProjection7.distanceSquared(obj5[0], obj5[1], obj5[2]));
-                            String str2 = NameProtectModule.resolveLabel46(member.name()) + "  " + Math.round(obj6) + "m";
-                            cloudPill(graphics, vector3f.x, vector3f.y, obj2, member.leader() ? "crown" : "users", str2, member.leader() ? -674492 : -9508952);
-                        }
-                    }
-                }
-            }
-
-            for (VeylanceApiClient.Mark mark : (Iterable<VeylanceApiClient.Mark>)(Object)(VeylanceApiClient.marks())) {
-                if (mark.dim().equals(str) && this.worldProjection7.project(mark.x(), mark.y() + 0.3, mark.z(), vector3f)) {
-                    float obj4 = (float)Math.sqrt(this.worldProjection7.distanceSquared(mark.x(), mark.y(), mark.z()));
-                    float f = (float)(System.currentTimeMillis() - mark.at()) / 6000.0F;
-                    if (!(f >= 1.0F)) {
-                        String obj7 = mark.label().isEmpty() ? "Метка" : NameProtectModule.resolveLabel46(mark.label());
-                        markPill(graphics, vector3f.x, vector3f.y, obj2, obj7, NameProtectModule.resolveLabel46(mark.from()), Math.round(obj4) + "m", f);
-                    }
-                }
-            }
-        }
-    }
-
-    private static void markPill(GuiGraphicsExtractor graphics, float f, float f2, float f3, String str, String str2, String str3, float f4) {
-        float obj = f4 * 6000.0F;
-        float f5 = Mth.clamp(obj / 180.0F, 0.0F, 1.0F);
-        float f6 = Mth.clamp((6000.0F - obj) / 450.0F, 0.0F, 1.0F);
-        float f7 = Math.min(f5, f6);
-        float f13 = f7 * f7 * (3.0F - 2.0F * f7);
-        if (!(f13 <= 0.01F)) {
-            float obj2 = UiDrawing.width(UiDrawing.face16, str, 11.0F);
-            float f8 = UiDrawing.width(UiDrawing.face15, str2 + " · " + str3, 9.0F);
-            float f9 = 25.0F + Math.max(obj2, f8) + 10.0F;
-            float f10 = guiShapeRenderer31.opacity();
-            guiShapeRenderer31.draw41(f10 * f13);
-            graphics.pose().pushMatrix();
-            graphics.pose().translate(f, f2 - (1.0F - f5) * 6.0F);
-            graphics.pose().scale(f3 * (0.92F + 0.08F * f13), f3 * (0.92F + 0.08F * f13));
-            float f11 = -54.0F;
-            WidgetDrawing.drawPanel(graphics, -f9 / 2.0F, f11, f9, 44.0F, 8.0F);
-            UiDrawing.icon(graphics, "pin", -f9 / 2.0F + 6.0F, f11 + 22.0F - 8.0F, 12.0F, -674492);
-            UiDrawing.text(graphics, UiDrawing.face16, str, -f9 / 2.0F + 25.0F, f11 + 14.0F, 11.0F, -1);
-            UiDrawing.text(graphics, UiDrawing.face15, str2 + " · " + str3, -f9 / 2.0F + 25.0F, f11 + 28.0F, 9.0F, -6643020);
-            float f12 = (f9 - 16.0F) * (1.0F - f4);
-            guiShapeRenderer31.render191(graphics, -f9 / 2.0F + 8.0F, f11 + 44.0F - 5.0F, f9 - 16.0F, 1.5F, 0.75F, 587202559);
-            guiShapeRenderer31.render191(graphics, -f9 / 2.0F + 8.0F, f11 + 44.0F - 5.0F, Math.max(1.5F, f12), 1.5F, 0.75F, -674492);
-            guiShapeRenderer31.render191(graphics, -0.75F, f11 + 44.0F, 1.5F, 8.0F, 0.75F, alpha(-674492, 153));
-            guiShapeRenderer31.render191(graphics, -2.5F, -2.5F, 5.0F, 5.0F, 2.5F, -674492);
-            graphics.pose().popMatrix();
-            guiShapeRenderer31.draw41(f10);
-        }
-    }
-
-    private static void cloudPill(GuiGraphicsExtractor graphics, float f, float f2, float f3, String str, String str2, int i) {
-        float obj = 26.0F + UiDrawing.width(UiDrawing.face16, str2, 11.0F) + 9.0F;
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(f, f2);
-        graphics.pose().scale(f3, f3);
-        WidgetDrawing.drawPanel(graphics, -obj / 2.0F, -22.0F, obj, 22.0F, 7.0F);
-        UiDrawing.icon(graphics, str, -obj / 2.0F + 8.0F, -17.0F, 12.0F, i);
-        UiDrawing.text(graphics, UiDrawing.face16, str2, -obj / 2.0F + 26.0F, -11.0F, 11.0F, -1);
-        guiShapeRenderer31.render191(graphics, -1.5F, 2.0F, 3.0F, 3.0F, 1.5F, i);
-        graphics.pose().popMatrix();
     }
 
     private void drawItems(GuiGraphicsExtractor graphics, Minecraft mc, ClientLevel level, DeltaTracker deltaTracker, boolean flag, float f) {

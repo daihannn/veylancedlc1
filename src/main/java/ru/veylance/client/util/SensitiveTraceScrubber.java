@@ -128,6 +128,10 @@ public final class SensitiveTraceScrubber {
         if (dir == null || !Files.isDirectory(dir)) return;
         try (var walk = Files.walk(dir)) {
             walk.filter(Files::isRegularFile).forEach(file -> {
+                // Connection settings and pinned SSH host keys are operational data, not logs.
+                Path relative = dir.relativize(file);
+                if (!dropSensitiveLines && (relative.equals(Path.of("veylance", "doublejoin-vds.properties"))
+                    || relative.startsWith(Path.of("veylance", "vds")))) return;
                 String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
                 if (name.endsWith(".gz")) {
                     if (includeGzip) scrubGzipFile(file, dropSensitiveLines);

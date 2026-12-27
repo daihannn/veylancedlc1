@@ -2,7 +2,7 @@ package ru.veylance.client.util;
 import ru.veylance.client.config.AtomicProperties;
 import ru.veylance.client.config.ClientPaths;
 import ru.veylance.client.module.misc.NameProtectModule;
-import ru.veylance.client.api.VeylanceApiClient;
+import ru.veylance.client.module.misc.GlobalsModule;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -257,17 +257,7 @@ public final class FriendsManager {
             return true;
         }
 
-        VeylanceApiClient.Party obj3 = VeylanceApiClient.party();
-        if (obj3 != null) {
-            for (Object obj4 : (List)VeylanceApiClient.Party.membersImpl(obj3)) {
-                Object nameResult = VeylanceApiClient.Member.nameImpl((VeylanceApiClient.Member)obj4);
-                if (obj2.equalsIgnoreCase((String)nameResult)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return GlobalsModule.isPeer(obj2);
     }
 
     public static BiConsumer<String, String> makeBiConsumer(Properties properties) {

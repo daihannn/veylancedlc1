@@ -276,7 +276,15 @@ public final class HelperHudWidget implements HudWidget {
         FigmaHudSkin.panel(graphics,"701",x,y,layout.width(),55);
         for(Slot slot:layout.slots()) {
             Card card=slot.card();float cx=x+slot.x()+slot.w()/2;
+            int itemCount = minecraft.player == null ? 0 : minecraft.player.getInventory().countItem(card.icon().getItem());
+            boolean missing = itemCount <= 0 || !card.active();
+            if (missing) {
+                graphics.fill(Math.round(cx - 10), Math.round(y + 7), Math.round(cx + 10), Math.round(y + 28), 0x553F1018);
+            }
             HudDrawing.item(graphics,card.icon(),cx-8,y+9,16);
+            String countLabel = Integer.toString(Math.max(0, itemCount));
+            FigmaHudSkin.text(graphics, countLabel, cx + 7.0F,
+                y + 25.0F, 8.0F, missing ? FigmaHudSkin.NEGATIVE : FigmaHudSkin.TEXT);
             String value=formatText10(minecraft,card);
             boolean cooldown=minecraft.player!=null&&minecraft.player.getCooldowns().isOnCooldown(card.icon());
             if(cooldown)FigmaHudSkin.text(graphics,value+"s",cx-FigmaHudSkin.width(value+"s",11)/2,y+39,11,FigmaHudSkin.ACCENT);

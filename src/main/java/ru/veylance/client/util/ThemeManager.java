@@ -35,7 +35,6 @@ public final class ThemeManager {
     public static final int count310 = 2;
     public static final String[] labelArray42;
     private int mode;
-    public static final String[] labelArray43;
     public static final ThemeManager INSTANCE;
     private int preset;
     private int accent;
@@ -172,7 +171,7 @@ public final class ThemeManager {
     }
 
     public void setPreset(int preset) {
-        this.preset = Math.max(0, Math.min(labelArray43.length - 1, preset));
+        this.preset = ThemePresets.normalize(preset);
         this.mode = this.preset == 5 ? 1 : (this.preset >= 3 ? 0 : this.preset);
         this.revision++;
         this.save();
@@ -649,7 +648,7 @@ public final class ThemeManager {
             this.glow = Boolean.parseBoolean(properties.getProperty("ui.glow", "true"));
             this.animations = Boolean.parseBoolean(properties.getProperty("ui.animations", "true"));
             this.mode = Math.max(0, Math.min(2, Integer.parseInt(properties.getProperty("ui.mode", "0"))));
-            this.preset = Math.max(0, Math.min(labelArray43.length - 1, Integer.parseInt(properties.getProperty("ui.preset", Integer.toString(this.mode)))));
+            this.preset = ThemePresets.normalize(Integer.parseInt(properties.getProperty("ui.preset", Integer.toString(this.mode))));
             this.mode = this.preset == 5 ? 1 : (this.preset >= 3 ? 0 : this.preset);
             this.accent = Math.max(0, Math.min(5, Integer.parseInt(properties.getProperty("ui.accent", "0"))));
 
@@ -793,8 +792,6 @@ public final class ThemeManager {
         draftPalette = draftPalette2;
         String[] strings = new String[]{"Тёмное", "Светлое", "Блюр"};
         labelArray42 = strings;
-        String[] strings2 = new String[]{"Dark", "Light", "Blur", "AMOLED", "Graphite", "Paper", "Classic"};
-        labelArray43 = strings2;
         ThemeManager instance = new ThemeManager();
         INSTANCE = instance;
     }

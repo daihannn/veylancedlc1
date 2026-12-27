@@ -40,7 +40,7 @@ public final class ClientChatService {
     }
 
     public static String error() {
-        return (String)(VeylanceApiClient.error());
+        return (String)(ChatSession.error);
         }
 
     public static String nick() {
@@ -48,7 +48,7 @@ public final class ClientChatService {
     }
 
     public static long ping() {
-        return VeylanceApiClient.ping();
+        return ChatSession.ping;
         }
 
     public static int unread() {
@@ -93,7 +93,7 @@ public final class ClientChatService {
 
     public static List users(String channel_arg) {
         Object channel = channel_arg;
-        List list = VeylanceApiClient.resolveList15();
+        List list = ChatSession.users;
         ArrayList list2 = new ArrayList(list);
         Comparator caseInsensitiveOrder = String.CASE_INSENSITIVE_ORDER;
         list2.sort(caseInsensitiveOrder);
@@ -101,11 +101,11 @@ public final class ClientChatService {
         }
 
     public static void connect() {
-        VeylanceApiClient.process105();
+        ChatSession.connect();
         }
 
     public static void disconnect() {
-        VeylanceApiClient.process106();
+        ChatSession.disconnect();
         }
 
     public static boolean say(String channel_arg, String text_arg) {
@@ -138,19 +138,18 @@ public final class ClientChatService {
             return false;
         }
 
-        VeylanceApiClient.process109((String)channel, obj);
-        return true;
+        return ChatSession.send(channel_arg, null, obj);
         }
 
-    public static void privmsg(String recipient_arg, String text_arg) {
+    public static boolean privmsg(String recipient_arg, String text_arg) {
         Object recipient = recipient_arg;
         Object text = text_arg;
-        VeylanceApiClient.process107((String)recipient, (String)text);
+        return ChatSession.send("dm", recipient_arg, text_arg);
         }
 
     public static boolean online(String name_arg) {
         Object name = name_arg;
-        return VeylanceApiClient.hasMatch8((String)name);
+        return ChatSession.users.stream().anyMatch(name_arg::equalsIgnoreCase);
         }
 
     public static void measurePing() {
@@ -158,7 +157,7 @@ public final class ClientChatService {
 
     public static Map counts() {
         LinkedHashMap linkedHashMap = new LinkedHashMap();
-        int i = VeylanceApiClient.resolveList15().size();
+        int i = ChatSession.users.size();
         String[] channels = CHANNELS;
         int length = Array.getLength(channels);
 
@@ -253,7 +252,7 @@ public final class ClientChatService {
             }
 
             long obj3 = VeylanceApiClient.IrcLine.runStep167(obj);
-            long l = VeylanceApiClient.computeKey5() - 2000L;
+            long l = ChatSession.joined - 2000L;
             int i = Long.compare(obj3, l);
             boolean flag3 = i < 0;
             Object obj4 = resolveObject360(VeylanceApiClient.IrcLine.runStep167(obj));
@@ -301,20 +300,11 @@ public final class ClientChatService {
     }
 
     public static Object nickImpl() {
-        return ClientProfile.name();
+        return ChatSession.nick;
     }
 
     public static Object stateImpl() {
-        int[] caseByApiState = MessagingApiStateSwitch.CASE_BY_API_STATE;
-        int i = VeylanceApiClient.state().ordinal();
-        int i2 = caseByApiState[i];
-
-        return switch (i2) {
-            case 1 -> ClientChatService.State.ONLINE;
-            case 2 -> ClientChatService.State.CONNECTING;
-            case 3 -> ClientChatService.State.FAILED;
-            default -> ClientChatService.State.OFF;
-        };
+        return ChatSession.state;
     }
 
     public static void execStep393(Object obj, Object obj2, boolean flag) {
@@ -407,7 +397,7 @@ public final class ClientChatService {
     }
 
     static {
-        String host = URI.create(VeylanceApiClient.url()).getHost();
+        String host = ChatConnection.HOST;
         SERVER_HOST = host;
         String[] channels = new String[]{"global", "ru", "trade"};
         CHANNELS = channels;
@@ -417,9 +407,7 @@ public final class ClientChatService {
         messagesByChannel = concurrentHashMap;
         ConcurrentHashMap concurrentHashMap2 = new ConcurrentHashMap();
         unreadByChannel = concurrentHashMap2;
-        VeylanceApiClient.apply13(channelMessageConsumer());
-        VeylanceApiClient.apply11(deletedMessageConsumer());
-        VeylanceApiClient.apply12(directMessageConsumer());
+
     }
 
     public record Message(String time, String from, String text, boolean system, boolean self, boolean mention, long id) {

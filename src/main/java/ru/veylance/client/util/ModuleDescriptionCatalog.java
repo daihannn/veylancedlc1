@@ -229,7 +229,7 @@ public final class ModuleDescriptionCatalog {
         obj[98] = entry100;
         Entry entry101 = Map.entry("nightgarden", "Светящиеся цветы и ростки вырастают из земли вокруг вас.");
         obj[99] = entry101;
-        Entry entry102 = Map.entry("party", "Пати по 6-значному коду: союзники видны на любом расстоянии, метки по бинду.");
+        Entry entry102 = Map.entry("globals", "Создай группу или вступи по коду. Участники видят координаты, HP, броню и метки через VDS.");
         obj[100] = entry102;
         Entry entry103 = Map.entry("autobuy", "Скупает предметы из списка на аукционе.");
         obj[101] = entry103;
