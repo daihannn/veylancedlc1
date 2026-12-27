@@ -53,7 +53,7 @@ public final class DoubleJoiner {
     public static boolean applyInput(ClientInput target) { return RemoteBridge.applyInput(target); }
     public static void tick(Minecraft client) {
         updateVds();
-        while (reclaim.consumeClick()) reclaim();
+        while (reclaim != null && reclaim.consumeClick()) reclaim();
         if (RemoteBridge.active()) RemoteBridge.tick(client, backgroundControl, bridgeInventory);
     }
     public static void register() {
@@ -101,7 +101,7 @@ public final class DoubleJoiner {
         return RemoteBridge.active() && !RemoteBridge.invitation().equals("--any-name") ? RemoteBridge.invitation() : "";
     }
     public static void startVds() {
-        if (vdsRequested || vds.active()) { status(vdsState); return; }
+        if (vdsRequested || vds.active() || !vds.idle()) { status(vdsState); return; }
         try {
             var configFile = vdsConfigFile();
             if (!java.nio.file.Files.isRegularFile(configFile)) {
@@ -160,7 +160,7 @@ public final class DoubleJoiner {
                 } else if (event.type().equals("stopped")) {
                     vdsAddress = "";
                     vdsGeneration = 0;
-                    if (vdsState.startsWith("VDS: " + vdsConfig.host())) vdsState = "VDS: туннель закрыт";
+                    vdsState = "VDS: туннель закрыт";
                 }
             }));
         } catch (RuntimeException e) { vdsState = "VDS: " + e.getMessage(); status(vdsState); }

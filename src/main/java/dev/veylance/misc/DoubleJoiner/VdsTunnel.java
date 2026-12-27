@@ -1,8 +1,6 @@
 package dev.veylance.misc.DoubleJoiner;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,15 +50,31 @@ public final class VdsTunnel {
             if (localPort < 1024 || localPort > 65535) throw new IllegalArgumentException("Неверный локальный порт");
             if (!Files.isRegularFile(identity) || !Files.isRegularFile(knownHosts))
                 throw new IOException("Не найден ключ SSH или файл закреплённого ключа VDS");
-            String windows = System.getenv("WINDIR");
-            Path ssh = windows == null ? Path.of("/usr/bin/ssh") : Path.of(windows, "System32", "OpenSSH", "ssh.exe");
-            if (!Files.isRegularFile(ssh)) throw new IOException("OpenSSH Client не установлен");
-            return List.of(ssh.toString(), "-v", "-n", "-N", "-T", "-p", Integer.toString(sshPort),
+            String ssh = findSsh();
+            return List.of(ssh, "-v", "-n", "-N", "-T", "-p", Integer.toString(sshPort),
                 "-i", identity.toString(), "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
                 "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=" + knownHosts,
                 "-o", "ExitOnForwardFailure=yes", "-o", "ConnectTimeout=12",
                 "-o", "ConnectionAttempts=1", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3",
                 "-R", "0.0.0.0:" + remotePort + ":127.0.0.1:" + localPort, user + "@" + host);
+        }
+
+        private static String findSsh() throws IOException {
+            String windows = System.getenv("WINDIR");
+            if (windows != null) {
+                Path bundled = Path.of(windows, "System32", "OpenSSH", "ssh.exe");
+                if (Files.isRegularFile(bundled)) return bundled.toString();
+            }
+            for (String candidate : List.of("ssh.exe", "ssh")) {
+                try {
+                    Process p = new ProcessBuilder(windows == null ? "which" : "where", candidate)
+                        .redirectErrorStream(true).start();
+                    String result = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+                    if (p.waitFor(2, TimeUnit.SECONDS) && p.exitValue() == 0 && !result.isBlank())
+                        return result.lines().findFirst().orElse(result).strip();
+                } catch (Exception ignored) { }
+            }
+            throw new IOException("OpenSSH Client не установлен");
         }
 
         public String cmdCommand(int localPort) throws IOException {
@@ -99,14 +113,13 @@ public final class VdsTunnel {
         return session.generation;
     }
 
-    public void stop() {
+    public synchronized void stop() {
         Session session;
-        synchronized (this) {
-            session = current;
-            if (session == null || session.cancelled) return;
-            session.cancelled = true;
-        }
-        Thread.ofVirtual().name("DoubleJoiner-VDS-stop").start(() -> terminate(session.process));
+        session = current;
+        if (session == null) return;
+        session.cancelled = true;
+        terminate(session.process);
+        current = null;
     }
 
     private static void terminate(Process child) {
@@ -147,9 +160,6 @@ public final class VdsTunnel {
                         }
                     }
                     if (forwardConfirmed && !session.ready) {
-                        try (var socket = new Socket()) {
-                            socket.connect(new InetSocketAddress(config.host(), assignedPort), 5000);
-                        }
                         if (!isCurrent(session) || !child.isAlive()) break;
                         session.ready = true;
                         listener.accept(new Event(session.generation, "ready", config.host() + ":" + assignedPort, ""));
