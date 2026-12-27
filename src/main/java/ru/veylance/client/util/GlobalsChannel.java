@@ -93,7 +93,15 @@ public final class GlobalsChannel implements AutoCloseable {
                             && e.ttl > 0 && e.ttl <= 6000)
                         .map(e -> new Mark(e.name, e.point[0], e.point[1], e.point[2],
                             start + 60_000_000_000L, e.target == null ? "" : e.target, e.anarchy)).toList();
-                    if (!receivedMarks.isEmpty()) marks = receivedMarks;
+                    if (!receivedMarks.isEmpty()) {
+                        var merged = new java.util.ArrayList<Mark>(marks);
+                        for (Mark mark : receivedMarks) {
+                            merged.removeIf(old -> old.name().equalsIgnoreCase(mark.name()));
+                            merged.add(mark);
+                        }
+                        if (merged.size() > 3) merged = new java.util.ArrayList<>(merged.subList(merged.size() - 3, merged.size()));
+                        marks = java.util.List.copyOf(merged);
+                    }
                     if (reply.peers == null || reply.peers.size() >= reply.online) throw new IOException("invalid peers");
                     peers = reply.peers.stream().filter(p -> p != null && p.name != null && p.name.length() <= 32
                         && p.state != null && p.state.validState() && p.ttl > 0 && p.ttl <= 2000)

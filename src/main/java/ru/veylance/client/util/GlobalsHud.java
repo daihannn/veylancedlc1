@@ -2,6 +2,7 @@ package ru.veylance.client.util;
 
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -11,6 +12,7 @@ import ru.veylance.client.gui.UiDrawing;
 import ru.veylance.client.gui.WidgetDrawing;
 import ru.veylance.client.gui.WorldBlurRenderer;
 import ru.veylance.client.hud.HudRenderer;
+import ru.veylance.client.hud.HudDrawing;
 import ru.veylance.client.module.misc.NameProtectModule;
 
 final class GlobalsHud {
@@ -73,8 +75,7 @@ final class GlobalsHud {
             } finally { g.pose().popMatrix(); }
         }
         for (var pin : marks) {
-            float life = (pin.expires() - now) / 6_000_000_000f;
-            if (life <= 0 || !projection.project(pin.x(),pin.y(),pin.z(),v)
+            if (!projection.project(pin.x(),pin.y(),pin.z(),v)
                     || v.x < 0 || v.y < 0 || v.x > g.guiWidth() || v.y > g.guiHeight()) continue;
             String name = NameProtectModule.resolveLabel46(pin.name());
             String range = Math.round(Math.sqrt(projection.distanceSquared(pin.x(),pin.y(),pin.z()))) + " м";
@@ -83,7 +84,12 @@ final class GlobalsHud {
             float markScale = scale * 1.18f;
             panel(g,v.x,v.y - 18*markScale,markScale,w,37);
             try {
-                UiDrawing.icon(g,"pin",7,9,14,ACCENT);
+                Player marked = level.players().stream().filter(p -> p.getGameProfile().name().equalsIgnoreCase(pin.name())).findFirst().orElse(null);
+                if (marked != null) {
+                    HudDrawing.render133(g, Minecraft.getInstance(), marked, 7, 9, 14);
+                } else {
+                    UiDrawing.icon(g,"pin",7,9,14,ACCENT);
+                }
                 UiDrawing.text(g,UiDrawing.face16,range,25,5,12,ACCENT);
                 UiDrawing.text(g,UiDrawing.face15,name,25,18,9,MUTED);
             } finally { g.pose().popMatrix(); }
